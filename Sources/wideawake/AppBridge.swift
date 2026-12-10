@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import PilotCore
+import WideAwakeCore
 
 enum CLIExit {
     static let failure: Int32 = 1
@@ -30,12 +30,12 @@ enum AppBridge {
     }
 
     static var appURL: URL? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: PilotLightIDs.appBundleID)
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppIDs.appBundleID)
     }
 
     static func launchApp() throws {
         guard let url = appURL else {
-            throw CLIError(description: "Pilot Light.app is not installed, and the CLI needs it for this command.", code: CLIExit.unavailable)
+            throw CLIError(description: "Wide Awake.app is not installed, and the CLI needs it for this command.", code: CLIExit.unavailable)
         }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
@@ -48,6 +48,6 @@ enum AppBridge {
             if (try? ControlClient.send(.status)) != nil { return }
             Thread.sleep(forTimeInterval: 0.2)
         }
-        throw CLIError(description: "Pilot Light did not start in time.", code: CLIExit.unavailable)
+        throw CLIError(description: "Wide Awake did not start in time.", code: CLIExit.unavailable)
     }
 }

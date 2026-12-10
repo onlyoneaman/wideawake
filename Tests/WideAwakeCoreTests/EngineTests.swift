@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import PilotCore
+@testable import WideAwakeCore
 
 final class FakeProbe: SystemProbe {
     var apps: Set<String> = []

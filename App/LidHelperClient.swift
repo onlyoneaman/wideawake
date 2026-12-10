@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 import os
-import PilotCore
+import WideAwakeCore
 import ServiceManagement
 
 /// Installs the root helper with SMAppService and talks to it over XPC.
@@ -13,10 +13,10 @@ final class LidHelperClient: LidControlling {
     private(set) var availability: LidAvailability = .notInstalled
     private(set) var helperVersion: String?
 
-    @ObservationIgnored private let service = SMAppService.daemon(plistName: PilotLightIDs.helperPlistName)
+    @ObservationIgnored private let service = SMAppService.daemon(plistName: AppIDs.helperPlistName)
     @ObservationIgnored private var connection: NSXPCConnection?
     @ObservationIgnored private var wantsLidAwake = false
-    @ObservationIgnored private let log = Logger(subsystem: PilotLightIDs.appBundleID, category: "lid")
+    @ObservationIgnored private let log = Logger(subsystem: AppIDs.appBundleID, category: "lid")
 
     init() {
         refreshAvailability()
@@ -103,7 +103,7 @@ final class LidHelperClient: LidControlling {
 
     private func currentConnection() -> NSXPCConnection {
         if let connection { return connection }
-        let connection = NSXPCConnection(machServiceName: PilotLightIDs.helperMachService, options: .privileged)
+        let connection = NSXPCConnection(machServiceName: AppIDs.helperMachService, options: .privileged)
         connection.remoteObjectInterface = NSXPCInterface(with: LidHelperProtocol.self)
         if let requirement = Self.helperRequirement() { connection.setCodeSigningRequirement(requirement) }
         connection.interruptionHandler = { [weak self] in
@@ -134,7 +134,7 @@ final class LidHelperClient: LidControlling {
               SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
               let team = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
         else { return nil }
-        return "anchor apple generic and identifier \"\(PilotLightIDs.helperLabel)\" and certificate leaf[subject.OU] = \"\(team)\""
+        return "anchor apple generic and identifier \"\(AppIDs.helperLabel)\" and certificate leaf[subject.OU] = \"\(team)\""
     }
 }
 

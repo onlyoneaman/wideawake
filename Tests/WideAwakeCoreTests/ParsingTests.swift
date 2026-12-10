@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import PilotCore
+@testable import WideAwakeCore
 
 @Suite struct DurationParserTests {
     @Test(arguments: [
@@ -94,37 +94,37 @@ import Testing
     }
 
     @Test func startVariants() throws {
-        guard case .start(let timed) = try parse("pilotlight://on?duration=2h&display=1&lid=true&label=Render") else { Issue.record("not start"); return }
+        guard case .start(let timed) = try parse("wideawake://on?duration=2h&display=1&lid=true&label=Render") else { Issue.record("not start"); return }
         #expect(timed.end == .until(t0.addingTimeInterval(7200)))
         #expect(timed.options == SessionOptions(keepDisplayOn: true, lidClosed: true))
         #expect(timed.label == "Render")
         #expect(timed.source == .url)
 
-        guard case .start(let forever) = try parse("pilotlight://start") else { Issue.record("not start"); return }
+        guard case .start(let forever) = try parse("wideawake://start") else { Issue.record("not start"); return }
         #expect(forever.end == .indefinite)
         #expect(forever.options == SessionOptions())
     }
 
     @Test func otherActions() throws {
-        guard case .stopPrimary = try parse("pilotlight://off") else { Issue.record("off"); return }
-        guard case .stopAll = try parse("pilotlight://off?all=1") else { Issue.record("off all"); return }
-        guard case .extend(let seconds) = try parse("pilotlight://extend?duration=15m") else { Issue.record("extend"); return }
+        guard case .stopPrimary = try parse("wideawake://off") else { Issue.record("off"); return }
+        guard case .stopAll = try parse("wideawake://off?all=1") else { Issue.record("off all"); return }
+        guard case .extend(let seconds) = try parse("wideawake://extend?duration=15m") else { Issue.record("extend"); return }
         #expect(seconds == 900)
-        guard case .toggle = try parse("PILOTLIGHT://Toggle") else { Issue.record("toggle"); return }
+        guard case .toggle = try parse("WIDEAWAKE://Toggle") else { Issue.record("toggle"); return }
     }
 
     @Test func errors() {
         #expect(throws: URLCommandError.wrongScheme) { try parse("https://on") }
-        #expect(throws: URLCommandError.unknownAction("explode")) { try parse("pilotlight://explode") }
-        #expect(throws: URLCommandError.badValue("duration", "soon")) { try parse("pilotlight://on?duration=soon") }
-        #expect(throws: URLCommandError.badValue("display", "maybe")) { try parse("pilotlight://on?display=maybe") }
-        #expect(throws: URLCommandError.badValue("id", "x")) { try parse("pilotlight://off?id=x") }
+        #expect(throws: URLCommandError.unknownAction("explode")) { try parse("wideawake://explode") }
+        #expect(throws: URLCommandError.badValue("duration", "soon")) { try parse("wideawake://on?duration=soon") }
+        #expect(throws: URLCommandError.badValue("display", "maybe")) { try parse("wideawake://on?display=maybe") }
+        #expect(throws: URLCommandError.badValue("id", "x")) { try parse("wideawake://off?id=x") }
     }
 }
 
 @Suite struct LidStrippingTests {
     @Test func stripsOnlyLid() throws {
-        let request = try URLCommand.parse(URL(string: "pilotlight://on?display=1&lid=1")!, now: t0).withoutLidClosed()
+        let request = try URLCommand.parse(URL(string: "wideawake://on?display=1&lid=1")!, now: t0).withoutLidClosed()
         guard case .start(let session) = request else { Issue.record("not start"); return }
         #expect(session.options == SessionOptions(keepDisplayOn: true, lidClosed: false))
         guard case .stopAll = ControlRequest.stopAll.withoutLidClosed() else { Issue.record("changed"); return }

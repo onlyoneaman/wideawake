@@ -1,4 +1,4 @@
-name: PilotLight
+name: WideAwake
 options:
   bundleIdPrefix: ai.amankumar
   deploymentTarget:
@@ -8,30 +8,30 @@ configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
 packages:
-  PilotLightPackage:
+  WideAwakePackage:
     path: .
   ArgumentParserPackage:
     url: https://github.com/apple/swift-argument-parser
     from: 1.5.0
 targets:
-  PilotLight:
+  WideAwake:
     type: application
     platform: macOS
     sources:
       - path: App
     dependencies:
-      - package: PilotLightPackage
-        product: PilotCore
-      - target: PilotLightHelper
+      - package: WideAwakePackage
+        product: WideAwakeCore
+      - target: WideAwakeHelper
         embed: false
-      - target: pilotlight-cli
+      - target: wideawake-cli
         embed: false
     settings:
       base:
-        PRODUCT_NAME: Pilot Light
-        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.pilotlight
+        PRODUCT_NAME: Wide Awake
+        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.wideawake
         INFOPLIST_FILE: App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: App/PilotLight.entitlements
+        CODE_SIGN_ENTITLEMENTS: App/WideAwake.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         COMBINE_HIDPI_IMAGES: YES
     postBuildScripts:
@@ -41,78 +41,78 @@ targets:
           set -euo pipefail
           APP="${TARGET_BUILD_DIR}/${WRAPPER_NAME}"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Library/LaunchDaemons" "$APP/Contents/Helpers"
-          cp -f "${BUILT_PRODUCTS_DIR}/PilotLightHelper" "$APP/Contents/MacOS/PilotLightHelper"
-          cp -f "${SRCROOT}/Helper/ai.amankumar.pilotlight.helper.plist" "$APP/Contents/Library/LaunchDaemons/"
-          cp -f "${BUILT_PRODUCTS_DIR}/pilotlight" "$APP/Contents/Helpers/pilotlight"
+          cp -f "${BUILT_PRODUCTS_DIR}/WideAwakeHelper" "$APP/Contents/MacOS/WideAwakeHelper"
+          cp -f "${SRCROOT}/Helper/ai.amankumar.wideawake.helper.plist" "$APP/Contents/Library/LaunchDaemons/"
+          cp -f "${BUILT_PRODUCTS_DIR}/wideawake" "$APP/Contents/Helpers/wideawake"
           IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY:--}"
-          for BIN in "$APP/Contents/MacOS/PilotLightHelper" "$APP/Contents/Helpers/pilotlight"; do
+          for BIN in "$APP/Contents/MacOS/WideAwakeHelper" "$APP/Contents/Helpers/wideawake"; do
             /usr/bin/codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$BIN"
           done
-  PilotLightAppStore:
+  WideAwakeAppStore:
     type: application
     platform: macOS
     sources:
       - path: App
     dependencies:
-      - package: PilotLightPackage
-        product: PilotCore
+      - package: WideAwakePackage
+        product: WideAwakeCore
     settings:
       base:
-        PRODUCT_NAME: Pilot Light
-        PRODUCT_MODULE_NAME: PilotLightAppStore
-        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.pilotlight
+        PRODUCT_NAME: Wide Awake
+        PRODUCT_MODULE_NAME: WideAwakeAppStore
+        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.wideawake
         INFOPLIST_FILE: App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: App/PilotLightAppStore.entitlements
+        CODE_SIGN_ENTITLEMENTS: App/WideAwakeAppStore.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) APP_STORE
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CONFIGURATION_BUILD_DIR: $(BUILD_DIR)/$(CONFIGURATION)-appstore
         SWIFT_INCLUDE_PATHS: $(inherited) $(BUILD_DIR)/$(CONFIGURATION)
         LIBRARY_SEARCH_PATHS: $(inherited) $(BUILD_DIR)/$(CONFIGURATION)
         FRAMEWORK_SEARCH_PATHS: $(inherited) $(BUILD_DIR)/$(CONFIGURATION)
-  PilotLightHelper:
+  WideAwakeHelper:
     type: tool
     platform: macOS
     sources:
       - path: Helper
         excludes: ["*.plist"]
     dependencies:
-      - package: PilotLightPackage
-        product: PilotCore
+      - package: WideAwakePackage
+        product: WideAwakeCore
     settings:
       base:
-        PRODUCT_NAME: PilotLightHelper
-        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.pilotlight.helper
+        PRODUCT_NAME: WideAwakeHelper
+        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.wideawake.helper
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
-  pilotlight-cli:
+  wideawake-cli:
     type: tool
     platform: macOS
     sources:
-      - path: Sources/pilotlight
+      - path: Sources/wideawake
     dependencies:
-      - package: PilotLightPackage
-        product: PilotCore
+      - package: WideAwakePackage
+        product: WideAwakeCore
       - package: ArgumentParserPackage
         product: ArgumentParser
     settings:
       base:
-        PRODUCT_NAME: pilotlight
-        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.pilotlight.cli
+        PRODUCT_NAME: wideawake
+        PRODUCT_BUNDLE_IDENTIFIER: ai.amankumar.wideawake.cli
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
 schemes:
-  PilotLightAppStore:
+  WideAwakeAppStore:
     build:
       targets:
-        PilotLightAppStore: all
+        WideAwakeAppStore: all
     archive:
       config: Release
-  PilotLight:
+  WideAwake:
     build:
       targets:
-        PilotLight: all
+        WideAwake: all
     run:
       config: Debug
     archive:

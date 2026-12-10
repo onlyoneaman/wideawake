@@ -1,5 +1,5 @@
 import Foundation
-import PilotCore
+import WideAwakeCore
 
 /// Settings and saved sessions live in UserDefaults as JSON.
 enum SettingsStore {

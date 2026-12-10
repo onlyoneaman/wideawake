@@ -1,6 +1,6 @@
 import AppKit
 import Observation
-import PilotCore
+import WideAwakeCore
 import SwiftUI
 
 @MainActor
@@ -32,7 +32,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.action = #selector(clicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.imagePosition = .imageLeading
-            button.setAccessibilityLabel("Pilot Light")
+            button.setAccessibilityLabel("Wide Awake")
         }
         statusItem.behavior = []
         render()
@@ -80,14 +80,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let awake = coordinator.isAwake
         let lidActive = coordinator.lidState == .active
 
-        let symbol = lidActive ? "flame.circle.fill" : (awake ? "flame.fill" : "flame")
+        let symbol = lidActive ? "eye.circle.fill" : (awake ? "eye.fill" : "eye.half.closed")
         let description = lidActive ? "Awake, lid-closed mode on" : (awake ? "Awake" : "Sleeping normally")
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)?
             .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
         image?.isTemplate = true
         button.image = image
         button.appearsDisabled = !awake
-        button.toolTip = "Pilot Light: \(description)"
+        button.toolTip = "Wide Awake: \(description)"
 
         let deadline = coordinator.primary?.end.deadline ?? (coordinator.sessions.count == 1 ? coordinator.sessions.first?.end.deadline : nil)
         if model.settings.showCountdown, let deadline {

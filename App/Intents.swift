@@ -1,5 +1,5 @@
 import AppIntents
-import PilotCore
+import WideAwakeCore
 
 enum AwakeDuration: String, AppEnum {
     case fifteenMinutes, thirtyMinutes, oneHour, twoHours, fourHours, eightHours, untilTurnedOff
@@ -25,7 +25,7 @@ enum AwakeDuration: String, AppEnum {
 
 @MainActor
 private func model() throws -> AppModel {
-    guard let model = AppModel.shared else { throw PilotIntentError.notReady }
+    guard let model = AppModel.shared else { throw AwakeIntentError.notReady }
     return model
 }
 
@@ -93,7 +93,7 @@ struct KeepAwakeUntilIntent: AppIntent {
 
 struct ToggleAwakeIntent: AppIntent {
     static let title: LocalizedStringResource = "Toggle Keep Awake"
-    static let description = IntentDescription("Turns Pilot Light on until you turn it off, or turns it off if it's on.", categoryName: "Sessions", searchKeywords: ["keep awake", "stay awake", "prevent sleep", "no sleep", "caffeine", "caffeinate", "insomnia", "coffee"])
+    static let description = IntentDescription("Turns Wide Awake on until you turn it off, or turns it off if it's on.", categoryName: "Sessions", searchKeywords: ["keep awake", "stay awake", "prevent sleep", "no sleep", "caffeine", "caffeinate", "insomnia", "coffee"])
     static let openAppWhenRun = false
 
     @MainActor
@@ -127,7 +127,7 @@ struct AddTimeIntent: AppIntent {
 
 struct LetSleepIntent: AppIntent {
     static let title: LocalizedStringResource = "Let Mac Sleep"
-    static let description = IntentDescription("Turns Pilot Light off so the Mac sleeps on its usual schedule.", categoryName: "Sessions", searchKeywords: ["keep awake", "stay awake", "prevent sleep", "no sleep", "caffeine", "caffeinate", "insomnia", "coffee"])
+    static let description = IntentDescription("Turns Wide Awake off so the Mac sleeps on its usual schedule.", categoryName: "Sessions", searchKeywords: ["keep awake", "stay awake", "prevent sleep", "no sleep", "caffeine", "caffeinate", "insomnia", "coffee"])
     static let openAppWhenRun = false
 
     @Parameter(title: "End All Sessions", description: "Also end sessions started by Terminal commands, apps and triggers.", default: false)
@@ -143,7 +143,7 @@ struct LetSleepIntent: AppIntent {
 
 struct AwakeStatusIntent: AppIntent {
     static let title: LocalizedStringResource = "Is Mac Kept Awake"
-    static let description = IntentDescription("Tells you whether Pilot Light is keeping the Mac awake, and for how long.", categoryName: "Status", searchKeywords: ["keep awake", "stay awake", "prevent sleep", "no sleep", "caffeine", "caffeinate", "insomnia", "coffee"])
+    static let description = IntentDescription("Tells you whether Wide Awake is keeping the Mac awake, and for how long.", categoryName: "Status", searchKeywords: ["keep awake", "stay awake", "prevent sleep", "no sleep", "caffeine", "caffeinate", "insomnia", "coffee"])
     static let openAppWhenRun = false
 
     @MainActor
@@ -172,7 +172,7 @@ struct ShowSleepActivityIntent: AppIntent {
 }
 
 /// Lets a Focus (Work, Do Not Disturb, a custom one) keep the Mac awake while it's on.
-struct PilotLightFocusFilter: SetFocusFilterIntent {
+struct WideAwakeFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "Keep Mac Awake"
     static let description: IntentDescription? = "Keeps the Mac awake while this Focus is on."
 
@@ -194,24 +194,24 @@ struct PilotLightFocusFilter: SetFocusFilterIntent {
     }
 }
 
-enum PilotIntentError: Error, CustomLocalizedStringResourceConvertible {
+enum AwakeIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notReady
-    var localizedStringResource: LocalizedStringResource { "Pilot Light is still starting. Try again in a moment." }
+    var localizedStringResource: LocalizedStringResource { "Wide Awake is still starting. Try again in a moment." }
 }
 
-struct PilotLightShortcuts: AppShortcutsProvider {
+struct WideAwakeShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: KeepAwakeIntent(), phrases: [
             "Keep my Mac awake with \(.applicationName)",
             "Keep my Mac awake for \(\.$duration) with \(.applicationName)",
             "Turn on \(.applicationName)",
             "Start \(.applicationName) for \(\.$duration)",
-        ], shortTitle: "Keep Awake", systemImageName: "flame.fill")
+        ], shortTitle: "Keep Awake", systemImageName: "eye.fill")
         AppShortcut(intent: LetSleepIntent(), phrases: [
             "Let my Mac sleep with \(.applicationName)",
             "Turn off \(.applicationName)",
         ], shortTitle: "Let Sleep", systemImageName: "moon.zzz")
-        AppShortcut(intent: ToggleAwakeIntent(), phrases: ["Toggle \(.applicationName)"], shortTitle: "Toggle", systemImageName: "flame")
+        AppShortcut(intent: ToggleAwakeIntent(), phrases: ["Toggle \(.applicationName)"], shortTitle: "Toggle", systemImageName: "eye")
         AppShortcut(intent: AddTimeIntent(), phrases: ["Add time to \(.applicationName)"], shortTitle: "Add Time", systemImageName: "plus.circle")
         AppShortcut(intent: AwakeStatusIntent(), phrases: ["Is \(.applicationName) on", "How long is \(.applicationName) on"], shortTitle: "Status", systemImageName: "timer")
         AppShortcut(intent: ShowSleepActivityIntent(), phrases: ["What's keeping my Mac awake in \(.applicationName)"], shortTitle: "Sleep Activity", systemImageName: "list.bullet")

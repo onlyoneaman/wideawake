@@ -3,8 +3,8 @@
 **Decided:** 2026-12-10
 
 ## What
-- **App Store edition** (`PilotLightAppStore` scheme, `APP_STORE` flag): sandboxed, app group for the CLI socket, user-selected read-only file access. Everything except lid-closed mode and the bundled CLI.
-- **Direct download** (`PilotLight` scheme): not sandboxed, bundles the `SMAppService` root helper and the `pilotlight` CLI. Signed with Developer ID and notarized for release.
+- **App Store edition** (`WideAwakeAppStore` scheme, `APP_STORE` flag): sandboxed, app group for the CLI socket, user-selected read-only file access. Everything except lid-closed mode and the bundled CLI.
+- **Direct download** (`WideAwake` scheme): not sandboxed, bundles the `SMAppService` root helper and the `wideawake` CLI. Signed with Developer ID and notarized for release.
 
 ## Why
 - Mac App Store apps "must be appropriately sandboxed" and may not request root privileges ([App Review Guidelines 2.4.5](https://developer.apple.com/app-store/review/guidelines/#hardware-compatibility)).

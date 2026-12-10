@@ -2,33 +2,33 @@
 import PackageDescription
 
 let package = Package(
-    name: "PilotLight",
+    name: "WideAwake",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "PilotCore", targets: ["PilotCore"]),
-        .executable(name: "pilotlight", targets: ["pilotlight"]),
+        .library(name: "WideAwakeCore", targets: ["WideAwakeCore"]),
+        .executable(name: "wideawake", targets: ["wideawake"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
     ],
     targets: [
         .target(
-            name: "PilotCore",
-            path: "Sources/PilotCore",
+            name: "WideAwakeCore",
+            path: "Sources/WideAwakeCore",
             linkerSettings: [.linkedFramework("IOKit")]
         ),
         .executableTarget(
-            name: "pilotlight",
+            name: "wideawake",
             dependencies: [
-                "PilotCore",
+                "WideAwakeCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ],
-            path: "Sources/pilotlight"
+            path: "Sources/wideawake"
         ),
         .testTarget(
-            name: "PilotCoreTests",
-            dependencies: ["PilotCore"],
-            path: "Tests/PilotCoreTests"
+            name: "WideAwakeCoreTests",
+            dependencies: ["WideAwakeCore"],
+            path: "Tests/WideAwakeCoreTests"
         ),
     ]
 )

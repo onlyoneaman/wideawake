@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 import os
-import PilotCore
+import WideAwakeCore
 import ServiceManagement
 
 @MainActor
@@ -34,7 +34,7 @@ final class AppModel {
     @ObservationIgnored private let events = SystemEvents()
     @ObservationIgnored private var controlServer: ControlServer?
     @ObservationIgnored private var keepSavedSessionsOnQuit = true
-    @ObservationIgnored private let log = Logger(subsystem: PilotLightIDs.appBundleID, category: "app")
+    @ObservationIgnored private let log = Logger(subsystem: AppIDs.appBundleID, category: "app")
 
     init() {
         let settings = SettingsStore.load()
@@ -183,7 +183,7 @@ final class AppModel {
     private func startControlServer() {
         let server = ControlServer(handler: { request in
             await MainActor.run {
-                guard let model = AppModel.shared else { return .failure("Pilot Light is starting up.") }
+                guard let model = AppModel.shared else { return .failure("Wide Awake is starting up.") }
                 return model.handleControl(request)
             }
         }, holdEnded: { id in
@@ -300,7 +300,7 @@ final class AppModel {
 
     static func userApps() -> [NSRunningApplication] {
         NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != PilotLightIDs.appBundleID }
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != AppIDs.appBundleID }
             .sorted { ($0.localizedName ?? "").localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
     }
 }

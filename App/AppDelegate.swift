@@ -1,5 +1,5 @@
 import AppKit
-import PilotCore
+import WideAwakeCore
 import SwiftUI
 
 @MainActor
@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if let other = NSRunningApplication.runningApplications(withBundleIdentifier: PilotLightIDs.appBundleID).first(where: { $0 != .current }) {
+        if let other = NSRunningApplication.runningApplications(withBundleIdentifier: AppIDs.appBundleID).first(where: { $0 != .current }) {
             // Another copy (say, the other edition) is running. Give any link that launched this one
             // a moment to arrive and pass it to that copy, then quit.
             runningCopy = other
@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openSettings: { [weak self] tab in self?.showSettings(tab: tab) },
             openDiagnostics: { [weak self] in self?.showDiagnostics() }
         )
-        PilotLightShortcuts.updateAppShortcutParameters()
+        WideAwakeShortcuts.updateAppShortcutParameters()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let tab { router.tab = tab }
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, router: router)))
-            window.title = "Pilot Light Settings"
+            window.title = "Wide Awake Settings"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.center()

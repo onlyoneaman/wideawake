@@ -1,4 +1,4 @@
-import PilotCore
+import WideAwakeCore
 import SwiftUI
 
 struct LidSettings: View {
@@ -11,7 +11,7 @@ struct LidSettings: View {
     var body: some View {
         Form {
             Section {
-                Text("Closing the lid puts a Mac to sleep, whatever apps ask for. Lid-closed mode uses a small helper to switch sleep off while a session needs it. If Pilot Light quits or crashes, the helper switches sleep back on.")
+                Text("Closing the lid puts a Mac to sleep, whatever apps ask for. Lid-closed mode uses a small helper to switch sleep off while a session needs it. If Wide Awake quits or crashes, the helper switches sleep back on.")
                     .fixedSize(horizontal: false, vertical: true)
                 LabeledContent("Helper") {
                     HStack(spacing: 8) {
@@ -28,7 +28,7 @@ struct LidSettings: View {
                     .disabled(busy)
                 }
                 if helper.availability == .needsApproval {
-                    Text("Turn on Pilot Light in System Settings › General › Login Items & Extensions.")
+                    Text("Turn on Wide Awake in System Settings › General › Login Items & Extensions.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if sleepDisabled, model.coordinator.lidState != .active {

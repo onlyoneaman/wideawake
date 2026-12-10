@@ -1,19 +1,19 @@
 import Foundation
 import IOKit.ps
 import os
-import PilotCore
+import WideAwakeCore
 import Security
 
-let log = Logger(subsystem: PilotLightIDs.helperLabel, category: "helper")
+let log = Logger(subsystem: AppIDs.helperLabel, category: "helper")
 
 /// Owns the system-wide `SleepDisabled` flag on behalf of connected apps.
 /// The flag is on while at least one live connection asks for it. A marker file records that
 /// this helper set it, so after a crash or reboot the helper turns it back off at launch, and it
 /// never turns off a flag the user set by hand.
 final class LidState: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "pilotlight.helper.state")
+    private let queue = DispatchQueue(label: "wideawake.helper.state")
     private var holders: Set<ObjectIdentifier> = []
-    private let markerURL = URL(fileURLWithPath: "/Library/Application Support/PilotLight/helper-owns-sleepdisabled")
+    private let markerURL = URL(fileURLWithPath: "/Library/Application Support/WideAwake/helper-owns-sleepdisabled")
 
     func recoverAtLaunch() {
         queue.sync {
@@ -139,7 +139,7 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
         super.init()
     }
 
-    /// Only the Pilot Light app signed by the same team as this helper may connect.
+    /// Only the Wide Awake app signed by the same team as this helper may connect.
     static func makeClientRequirement() -> String? {
         var code: SecCode?
         var staticCode: SecStaticCode?
@@ -149,7 +149,7 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
               SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
               let team = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
         else { return nil }
-        return "anchor apple generic and identifier \"\(PilotLightIDs.appBundleID)\" and certificate leaf[subject.OU] = \"\(team)\""
+        return "anchor apple generic and identifier \"\(AppIDs.appBundleID)\" and certificate leaf[subject.OU] = \"\(team)\""
     }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
@@ -183,8 +183,8 @@ if let source = IOPSNotificationCreateRunLoopSource({ _ in
 }, nil)?.takeRetainedValue() {
     CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
 }
-let listener = NSXPCListener(machServiceName: PilotLightIDs.helperMachService)
+let listener = NSXPCListener(machServiceName: AppIDs.helperMachService)
 listener.delegate = delegate
 listener.resume()
-log.notice("Pilot Light helper listening")
+log.notice("Wide Awake helper listening")
 CFRunLoopRun()

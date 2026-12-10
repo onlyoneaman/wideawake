@@ -7,7 +7,7 @@ public enum URLCommandError: Error, Equatable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .wrongScheme: "Not a pilotlight:// link."
+        case .wrongScheme: "Not a wideawake:// link."
         case .unknownAction(let action): "Unknown action \"\(action)\". Use on, off, toggle or extend."
         case .badValue(let key, let value): "Can't read \(key)=\(value)."
         }
@@ -31,11 +31,11 @@ extension ControlRequest {
     }
 }
 
-/// `pilotlight://on?duration=2h&display=1&lid=1&label=Render`, `pilotlight://on?until=18:30`,
-/// `pilotlight://off`, `pilotlight://off?all=1`, `pilotlight://toggle?duration=1h`, `pilotlight://extend?duration=15m`.
+/// `wideawake://on?duration=2h&display=1&lid=1&label=Render`, `wideawake://on?until=18:30`,
+/// `wideawake://off`, `wideawake://off?all=1`, `wideawake://toggle?duration=1h`, `wideawake://extend?duration=15m`.
 public enum URLCommand {
     public static func parse(_ url: URL, now: Date = Date()) throws -> ControlRequest {
-        guard url.scheme?.lowercased() == PilotLightIDs.urlScheme else { throw URLCommandError.wrongScheme }
+        guard url.scheme?.lowercased() == AppIDs.urlScheme else { throw URLCommandError.wrongScheme }
         let action = (url.host ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).lowercased()
         var query: [String: String] = [:]
         for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [] {

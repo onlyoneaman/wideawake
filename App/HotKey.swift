@@ -1,6 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
-import PilotCore
+import WideAwakeCore
 
 /// A system-wide shortcut through Carbon's RegisterEventHotKey, which needs no
 /// Accessibility permission.
@@ -22,7 +22,7 @@ final class HotKey {
             MainActor.assumeIsolated { hotKey.action() }
             return noErr
         }, 1, &eventType, context, &handler)
-        let id = EventHotKeyID(signature: OSType(0x504C_4954), id: 1)
+        let id = EventHotKeyID(signature: OSType(0x5741_574B), id: 1)
         RegisterEventHotKey(combo.keyCode, combo.carbonModifiers, id, GetApplicationEventTarget(), 0, &reference)
     }
 

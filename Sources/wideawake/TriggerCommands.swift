@@ -1,16 +1,16 @@
 import AppKit
 import ArgumentParser
 import Foundation
-import PilotCore
+import WideAwakeCore
 
 struct Triggers: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "List, add or remove triggers that keep the Mac awake on their own.",
         discussion: """
         Examples:
-          pilotlight triggers add --name "Editing" --app "Final Cut Pro" --on-power
-          pilotlight triggers add --name "Work hours" --schedule "weekdays 9:00-18:00" --display
-          pilotlight triggers disable Editing
+          wideawake triggers add --name "Editing" --app "Final Cut Pro" --on-power
+          wideawake triggers add --name "Work hours" --schedule "weekdays 9:00-18:00" --display
+          wideawake triggers disable Editing
         """,
         subcommands: [List.self, Add.self, Remove.self, Enable.self, Disable.self],
         defaultSubcommand: List.self
@@ -48,7 +48,7 @@ struct Triggers: ParsableCommand {
                     return
                 }
                 guard !settings.triggers.isEmpty else {
-                    print("No triggers. Add one with `pilotlight triggers add`.")
+                    print("No triggers. Add one with `wideawake triggers add`.")
                     return
                 }
                 for rule in settings.triggers {

@@ -10,10 +10,10 @@ public enum ControlSocketError: Error, CustomStringConvertible, Equatable {
 
     public var description: String {
         switch self {
-        case .appNotRunning: "Pilot Light is not running."
+        case .appNotRunning: "Wide Awake is not running."
         case .pathTooLong(let path): "Socket path is too long for macOS: \(path)"
         case .system(let call, let code): "\(call) failed: \(String(cString: strerror(code)))"
-        case .badReply: "Pilot Light sent a reply this CLI can't read. Update both to the same version."
+        case .badReply: "Wide Awake sent a reply this CLI can't read. Update both to the same version."
         case .refused(let message): message
         }
     }
@@ -90,11 +90,11 @@ public final class ControlServer: @unchecked Sendable {
     private let handler: Handler
     private let holdEnded: HoldEnded
     private var holds: [Int32: DispatchSourceRead] = [:]
-    private let queue = DispatchQueue(label: "pilotlight.control")
+    private let queue = DispatchQueue(label: "wideawake.control")
     private var listenFD: Int32 = -1
     private var source: DispatchSourceRead?
 
-    public init(path: String = PilotLightIDs.controlSocketPath, handler: @escaping Handler, holdEnded: @escaping HoldEnded = { _ in }) {
+    public init(path: String = AppIDs.controlSocketPath, handler: @escaping Handler, holdEnded: @escaping HoldEnded = { _ in }) {
         self.path = path
         self.handler = handler
         self.holdEnded = holdEnded
@@ -217,7 +217,7 @@ private final class ResponseBox: @unchecked Sendable {
 }
 
 public enum ControlClient {
-    public static func send(_ request: ControlRequest, path: String = PilotLightIDs.controlSocketPath, timeoutSeconds: Int = 5) throws -> ControlResponse {
+    public static func send(_ request: ControlRequest, path: String = AppIDs.controlSocketPath, timeoutSeconds: Int = 5) throws -> ControlResponse {
         let fd = try connect(path: path, timeoutSeconds: timeoutSeconds)
         defer { close(fd) }
         try UnixSocket.writeAll(fd, ControlCoding.encoder.encode(request))
@@ -303,7 +303,7 @@ public final class HeldSession: @unchecked Sendable {
 }
 
 extension ControlClient {
-    public static func hold(_ request: SessionRequest, path: String = PilotLightIDs.controlSocketPath) throws -> HeldSession {
+    public static func hold(_ request: SessionRequest, path: String = AppIDs.controlSocketPath) throws -> HeldSession {
         let fd = try connect(path: path, timeoutSeconds: 5)
         do {
             try UnixSocket.writeAll(fd, ControlCoding.encoder.encode(ControlRequest.hold(request)))

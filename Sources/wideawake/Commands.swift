@@ -1,23 +1,23 @@
 import ArgumentParser
 import Foundation
-import PilotCore
+import WideAwakeCore
 
 @main
-struct PilotLightCLI: ParsableCommand {
+struct WideAwakeCLI: ParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "pilotlight",
-        abstract: "Keep your Mac awake from the terminal. Works with the Pilot Light menu bar app.",
+        commandName: "wideawake",
+        abstract: "Keep your Mac awake from the terminal. Works with the Wide Awake menu bar app.",
         discussion: """
         Examples:
-          pilotlight on                 stay awake until you turn it off
-          pilotlight on 2h --display    stay awake for 2 hours and keep the screen on
-          pilotlight on --until 18:30   stay awake until 6:30 pm
-          pilotlight run -- make build  stay awake while a command runs
-          pilotlight wait 4242          stay awake while process 4242 runs
-          pilotlight off                turn the current session off
-          pilotlight why                show what is keeping the Mac awake
-          pilotlight triggers           list triggers; `triggers add --help` to make one
-          pilotlight settings           list settings; `settings set countdown off`
+          wideawake on                 stay awake until you turn it off
+          wideawake on 2h --display    stay awake for 2 hours and keep the screen on
+          wideawake on --until 18:30   stay awake until 6:30 pm
+          wideawake run -- make build  stay awake while a command runs
+          wideawake wait 4242          stay awake while process 4242 runs
+          wideawake off                turn the current session off
+          wideawake why                show what is keeping the Mac awake
+          wideawake triggers           list triggers; `triggers add --help` to make one
+          wideawake settings           list settings; `settings set countdown off`
         """,
         subcommands: [
             On.self, Off.self, Toggle.self, Extend.self, Status.self,
@@ -120,7 +120,7 @@ struct Off: ParsableCommand {
                 let matches = sessions.filter { $0.id.uuidString.lowercased().hasPrefix(id.lowercased()) }
                 guard matches.count <= 1 else { throw CLIError(description: "\"\(id)\" matches more than one session. Use more characters.") }
                 target = matches.first
-                guard target != nil else { throw CLIError(description: "No session starts with \"\(id)\". See `pilotlight status`.") }
+                guard target != nil else { throw CLIError(description: "No session starts with \"\(id)\". See `wideawake status`.") }
             } else {
                 target = sessions.first { SessionEngine.isPrimary($0.request) } ?? (sessions.count == 1 ? sessions.first : nil)
             }
@@ -130,7 +130,7 @@ struct Off: ParsableCommand {
                 } else {
                     print("No main session. Other sessions keep the Mac awake:")
                     for session in sessions { print("  " + Output.describe(session)) }
-                    print("End one with `pilotlight off <id>` or all with `pilotlight off --all`.")
+                    print("End one with `wideawake off <id>` or all with `wideawake off --all`.")
                 }
                 return
             }
@@ -175,7 +175,7 @@ struct Extend: ParsableCommand {
             let seconds: TimeInterval
             do { seconds = try DurationParser.parse(duration) } catch let error as DurationParseError { throw CLIError(description: error.description) }
             let response = try AppBridge.sendChecked(.extend(seconds: seconds))
-            guard let session = response.session else { throw CLIError(description: "No main session is running. Start one with `pilotlight on`.") }
+            guard let session = response.session else { throw CLIError(description: "No main session is running. Start one with `wideawake on`.") }
             print(Output.describe(session))
         }
     }
@@ -196,7 +196,7 @@ struct Status: ParsableCommand {
                 if json {
                     try Output.printJSON(["running": false])
                 } else {
-                    print("Pilot Light is not running. `pilotlight on` starts it.")
+                    print("Wide Awake is not running. `wideawake on` starts it.")
                 }
                 return
             }

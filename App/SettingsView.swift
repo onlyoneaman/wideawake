@@ -1,4 +1,4 @@
-import PilotCore
+import WideAwakeCore
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
@@ -163,15 +163,15 @@ struct AboutView: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
-            Text("Pilot Light").font(.title2.weight(.semibold))
+            Text("Wide Awake").font(.title2.weight(.semibold))
             Text("Version \(model.appVersion)").foregroundStyle(.secondary)
             Text("Free and open source. MIT License.")
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 360)
             HStack(spacing: 16) {
-                Link("Support", destination: URL(string: "https://builders.tinkererslabs.com/pilotlight/support/")!)
-                Link("Privacy Policy", destination: URL(string: "https://builders.tinkererslabs.com/pilotlight/privacy/")!)
-                Link("Source Code", destination: URL(string: "https://github.com/onlyoneaman/pilotlight")!)
+                Link("Support", destination: URL(string: "https://builders.tinkererslabs.com/wideawake/support/")!)
+                Link("Privacy Policy", destination: URL(string: "https://builders.tinkererslabs.com/wideawake/privacy/")!)
+                Link("Source Code", destination: URL(string: "https://github.com/onlyoneaman/wideawake")!)
             }
         }
         .padding(30)

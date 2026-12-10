@@ -1,5 +1,5 @@
 import AppKit
-import PilotCore
+import WideAwakeCore
 import SwiftUI
 
 struct HeaderView: View {
@@ -11,7 +11,7 @@ struct HeaderView: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle().fill(awake ? AnyShapeStyle(Color.orange.gradient) : AnyShapeStyle(Color.primary.opacity(0.08)))
-                Image(systemName: coordinator.lidState == .active ? "flame.circle.fill" : (awake ? "flame.fill" : "flame"))
+                Image(systemName: coordinator.lidState == .active ? "eye.circle.fill" : (awake ? "eye.fill" : "eye.half.closed"))
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(awake ? Color.white : Color.secondary)
             }
@@ -233,8 +233,8 @@ struct FooterView: View {
                 .accessibilityLabel("Settings")
                 .keyboardShortcut(",", modifiers: .command)
             Button(action: model.quit) { Image(systemName: "power") }
-                .help("Quit Pilot Light")
-                .accessibilityLabel("Quit Pilot Light")
+                .help("Quit Wide Awake")
+                .accessibilityLabel("Quit Wide Awake")
                 .keyboardShortcut("q", modifiers: .command)
         }
         .buttonStyle(.borderless)

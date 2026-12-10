@@ -1,5 +1,5 @@
 import Foundation
-import PilotCore
+import WideAwakeCore
 
 enum Output {
     static func printJSON<T: Encodable>(_ value: T) throws {
@@ -34,6 +34,6 @@ enum Output {
     }
 
     static func printError(_ message: String) {
-        FileHandle.standardError.write(Data("pilotlight: \(message)\n".utf8))
+        FileHandle.standardError.write(Data("wideawake: \(message)\n".utf8))
     }
 }

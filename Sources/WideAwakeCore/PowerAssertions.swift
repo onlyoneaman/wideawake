@@ -27,7 +27,7 @@ public final class PowerAssertions {
     public var isHoldingDisplay: Bool { displayID != nil }
 
     public func apply(system: Bool, display: Bool, name: String) throws {
-        let fullName = "\(PilotLightIDs.assertionPrefix): \(name)"
+        let fullName = "\(AppIDs.assertionPrefix): \(name)"
         if fullName != currentName {
             release()
             currentName = fullName

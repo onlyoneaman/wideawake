@@ -1,7 +1,7 @@
 import AppKit
 import ArgumentParser
 import Foundation
-import PilotCore
+import WideAwakeCore
 
 /// Keeps the Mac awake for as long as this CLI process runs. The app holds the session while
 /// the connection stays open; if the app is missing or quits, this process holds power
@@ -17,7 +17,7 @@ final class CommandHold: @unchecked Sendable {
     init(name: String, flags: SessionFlags) {
         request = SessionRequest(end: .client(name: name), options: flags.options, source: .cli, label: flags.label)
         if !connect(launchIfNeeded: true) {
-            holdLocally(reason: "the Pilot Light app isn't available")
+            holdLocally(reason: "the Wide Awake app isn't available")
         }
     }
 
@@ -49,7 +49,7 @@ final class CommandHold: @unchecked Sendable {
 
     private func dropped() {
         guard !lock.withLock({ ended }) else { return }
-        holdLocally(reason: "Pilot Light quit")
+        holdLocally(reason: "Wide Awake quit")
     }
 
     private func holdLocally(reason: String) {
@@ -96,7 +96,7 @@ extension EndCondition {
 struct Run: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Run a command and stay awake until it exits.",
-        discussion: "Exits with the command's own status. Example: pilotlight run --lid -- ./train.sh --epochs 40"
+        discussion: "Exits with the command's own status. Example: wideawake run --lid -- ./train.sh --epochs 40"
     )
 
     @OptionGroup var flags: SessionFlags
@@ -107,7 +107,7 @@ struct Run: ParsableCommand {
     private var arguments: [String] { command.first == "--" ? Array(command.dropFirst()) : command }
 
     func validate() throws {
-        if arguments.isEmpty { throw ValidationError("Give a command to run, for example: pilotlight run -- make build") }
+        if arguments.isEmpty { throw ValidationError("Give a command to run, for example: wideawake run -- make build") }
     }
 
     func run() throws {
@@ -147,7 +147,7 @@ struct Run: ParsableCommand {
 struct Wait: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Stay awake until a running process exits.",
-        discussion: "Runs in the foreground; add & to send it to the background. Example: pilotlight wait $(pgrep -n ffmpeg) &"
+        discussion: "Runs in the foreground; add & to send it to the background. Example: wideawake wait $(pgrep -n ffmpeg) &"
     )
 
     @Argument(help: "Process id to wait for.")
@@ -260,7 +260,7 @@ struct Why: ParsableCommand {
         }
         if report.sleepDisabled {
             print("Sleep is switched off system-wide (pmset disablesleep), so the Mac won't sleep even with the lid closed.")
-            print("If Pilot Light's lid-closed mode isn't on, something else did this. `sudo pmset -a disablesleep 0` undoes it.\n")
+            print("If Wide Awake's lid-closed mode isn't on, something else did this. `sudo pmset -a disablesleep 0` undoes it.\n")
         }
         if report.blockers.isEmpty {
             print(report.sleepDisabled ? "No app is holding the Mac awake." : "Nothing is keeping the Mac awake. It sleeps on its usual schedule.")

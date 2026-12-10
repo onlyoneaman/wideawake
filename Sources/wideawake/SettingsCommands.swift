@@ -1,6 +1,6 @@
 import ArgumentParser
 import Foundation
-import PilotCore
+import WideAwakeCore
 
 /// One user-facing setting, readable and writable as text.
 struct SettingKey: Sendable {
@@ -103,14 +103,14 @@ struct SettingKey: Sendable {
                        default: throw CLIError(description: "Use warm, hot, very-hot or off.")
                        }
                    }),
-        .bool("links-close-lid", "Let pilotlight:// links turn on lid-closed mode", \.allowLinksToCloseLid),
+        .bool("links-close-lid", "Let wideawake:// links turn on lid-closed mode", \.allowLinksToCloseLid),
         .bool("resume", "Resume sessions after a restart", \.restoreSessions),
         .bool("notify", "Notify when a session ends on its own", \.notifyWhenSessionsEndOnTheirOwn),
     ]
 
     static func named(_ name: String) throws -> SettingKey {
         guard let key = all.first(where: { $0.name == name.lowercased() }) else {
-            throw CLIError(description: "No setting called \"\(name)\". `pilotlight settings` lists them.")
+            throw CLIError(description: "No setting called \"\(name)\". `wideawake settings` lists them.")
         }
         return key
     }
@@ -120,7 +120,7 @@ struct SettingsCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "settings",
         abstract: "Show or change settings.",
-        discussion: "Examples:\n  pilotlight settings\n  pilotlight settings set countdown off\n  pilotlight settings set shortcut ctrl+opt+cmd+a\n  pilotlight settings set login on",
+        discussion: "Examples:\n  wideawake settings\n  wideawake settings set countdown off\n  wideawake settings set shortcut ctrl+opt+cmd+a\n  wideawake settings set login on",
         subcommands: [List.self, Get.self, Set.self, Reset.self],
         defaultSubcommand: List.self
     )
@@ -142,19 +142,19 @@ struct SettingsCommand: ParsableCommand {
                 func line(_ name: String, _ value: String, _ help: String) {
                     print(name.padding(toLength: width + 2, withPad: " ", startingAt: 0) + value.padding(toLength: valueWidth + 2, withPad: " ", startingAt: 0) + help)
                 }
-                line("login", response.launchAtLogin == true ? "on" : "off", "Open Pilot Light at login")
+                line("login", response.launchAtLogin == true ? "on" : "off", "Open Wide Awake at login")
                 let lidKeys: Swift.Set<String> = ["lid-default", "lid-battery-floor", "lid-needs-power", "lid-heat", "links-close-lid"]
                 for key in SettingKey.all where response.lidHelper != nil || !lidKeys.contains(key.name) {
                     line(key.name, key.get(settings), key.help)
                 }
-                print("\nTriggers: \(settings.triggers.count). See `pilotlight triggers`.")
+                print("\nTriggers: \(settings.triggers.count). See `wideawake triggers`.")
             }
         }
     }
 
     struct Get: ParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Print one setting.")
-        @Argument(help: "Setting name, as listed by `pilotlight settings`.") var name: String
+        @Argument(help: "Setting name, as listed by `wideawake settings`.") var name: String
 
         func run() throws {
             try reportingErrors {
@@ -171,7 +171,7 @@ struct SettingsCommand: ParsableCommand {
 
     struct Set: ParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Change one setting.")
-        @Argument(help: "Setting name, as listed by `pilotlight settings`.") var name: String
+        @Argument(help: "Setting name, as listed by `wideawake settings`.") var name: String
         @Argument(help: "New value.") var value: String
 
         func run() throws {
@@ -257,11 +257,11 @@ struct Version: ParsableCommand {
 
     func run() throws {
         let cli = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        print("pilotlight \(cli)")
+        print("wideawake \(cli)")
         if let response = try? AppBridge.send(.status, launchIfNeeded: false), let status = response.status {
-            print("Pilot Light \(status.appVersion) (\(response.edition ?? "?") edition)")
+            print("Wide Awake \(status.appVersion) (\(response.edition ?? "?") edition)")
         } else {
-            print("Pilot Light app: not running")
+            print("Wide Awake app: not running")
         }
     }
 }

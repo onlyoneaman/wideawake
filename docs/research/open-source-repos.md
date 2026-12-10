@@ -1,8 +1,8 @@
-# Open-source keep-awake repos: issues, PRs and implementation lessons for Pilot Light
+# Open-source keep-awake repos: issues, PRs and implementation lessons for Wide Awake
 
 Research date: 2026-12-10. Read with `gh` (issue and PR lists for 34 repos, then bodies and comments of ~250 top items by reactions×2 + comments), plus READMEs. Only items not already in `research-amphetamine.md` or `research-alternatives.md` are listed as new. Quotes are from text I read; paraphrase is marked as such by not using quotes. Raw dumps: `/private/tmp/claude-501/s/275053373471/scratchpad/oss/` (`ip/` lists, `det/` bodies+comments, `readme/`).
 
-Headline: the lid-closed space exploded in 2026 (at least 40 repos found doing `pmset disablesleep`, most created May to Nov 2026). The most-starred new one, **krishhgg/Insomnia (2,244 stars, created 2026-09-14)**, already outranks Amphetamine-Enhancer. The issue trackers of Insomnia, Lidless, keepresso, adrafinil and Sleepless are effectively a free design review of exactly the lid-closed helper Pilot Light plans to build.
+Headline: the lid-closed space exploded in 2026 (at least 40 repos found doing `pmset disablesleep`, most created May to Nov 2026). The most-starred new one, **krishhgg/Insomnia (2,244 stars, created 2026-09-14)**, already outranks Amphetamine-Enhancer. The issue trackers of Insomnia, Lidless, keepresso, adrafinil and Sleepless are effectively a free design review of exactly the lid-closed helper Wide Awake plans to build.
 
 ---
 
@@ -53,7 +53,7 @@ Distribution of lid mechanisms among the 2026 tools: sudoers drop-in (Insomnia, 
 
 ## 2. Ranked new ideas and lessons
 
-Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CLI, weighted by how many independent places raised it. "Places" counts distinct issues/PRs/READMEs across repos.
+Ranking = how directly it changes Wide Awake's lid-mode helper, sessions, or CLI, weighted by how many independent places raised it. "Places" counts distinct issues/PRs/READMEs across repos.
 
 ### 1. Ending a session with the lid closed must actively sleep the Mac (places: 6)
 `disablesleep 0` does not make macOS re-evaluate the closed lid, so a Mac whose session ends while shut stays awake until the lid opens or idle sleep fires, which any other app's assertion can block for hours.
@@ -63,7 +63,7 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - modafinil PR [#6](https://github.com/narcotic-sh/modafinil/pull/6): "put a closed-lid Mac to sleep immediately after restoring normal sleep behavior".
 - MacMiniMode README: "If the lid is already closed, the Mac sleeps right away."
 - adrafinil PR [#33](https://github.com/kageroumado/adrafinil/pull/33) uses the same "lid closed and no external display" decider (`CutoutSleepDecider`).
-- Pilot Light: every non-user end (timer, battery floor, thermal, unplug, helper watchdog) while `AppleClamshellState` is closed and no external display is online must end with `IOPMSleepSystem`, not just the flag reset. A user-initiated stop from the menu need not (lid is open by definition) but a CLI/URL stop might be issued while shut.
+- Wide Awake: every non-user end (timer, battery floor, thermal, unplug, helper watchdog) while `AppleClamshellState` is closed and no external display is online must end with `IOPMSleepSystem`, not just the flag reset. A user-initiated stop from the menu need not (lid is open by definition) but a CLI/URL stop might be issued while shut.
 
 ### 2. `SleepDisabled` is a shared global: reconcile against the kernel, track ownership, show "on but not effective" (places: 8)
 - Other software clears it: turnintoserver [#2](https://github.com/QianYushi/turnintoserver/issues/2) traced 13 drops, "间隔稳定在 9 分 53 秒 ~ 10 分 07 秒" (interval 9:53 to 10:07), to NetEase UU Remote's LaunchAgent; the reporter first blamed unplugging and publicly corrected it. App UI "只反映自己的意图、不反映内核实际状态" (shows only its intent, not the kernel state).
@@ -73,7 +73,7 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - Uninstall must read the live flag: Insomnia [#176](https://github.com/krishhgg/Insomnia/issues/176) (journal said clean, flag still 1, sudoers removed, "nothing on the system will mention it").
 - Amphetamine's own open PR [#21](https://github.com/x74353/Amphetamine/pull/21) "Verify Power Protect changes against the actual pmset state".
 - Sleepless README: "reads it back, so the menu bar never lies".
-- Pilot Light: helper stores "we set it at T" separately from the observed value; reconcile loop (≤2-5 s while a lid session runs, slower otherwise); three UI states (off / on / requested-but-not-effective, naming the cause if known); never clear a flag it didn't set; the diagnostics window should flag "SleepDisabled=1, not set by Pilot Light".
+- Wide Awake: helper stores "we set it at T" separately from the observed value; reconcile loop (≤2-5 s while a lid session runs, slower otherwise); three UI states (off / on / requested-but-not-effective, naming the cause if known); never clear a flag it didn't set; the diagnostics window should flag "SleepDisabled=1, not set by Wide Awake".
 
 ### 3. "Unknown" must be representable; parsing `pmset` is fragile (places: 5)
 - Lidless #21 maintainer: "three paths turned a failure into a confident 'off'": `Shell.capture` ignored non-zero exit, the parser returned false for output without the flag, and the XPC reply was a plain `Bool`.
@@ -81,12 +81,12 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - Insomnia [#69](https://github.com/krishhgg/Insomnia/issues/69): Low Power Mode parsing expected `lowpowermode`, macOS 26.7.1 prints `powermode`.
 - Sleepless [#3](https://github.com/Aboudjem/Sleepless/issues/3): battery floor "fails open when `pmset -g batt` is unparseable" (defaults `percent = 100`) and toggle detection is "English-locale-fragile".
 - Capsomnia [#144](https://github.com/fuji-mak/Capsomnia/issues/144): `Process.waitUntilExit()` reading pmset on the main thread nested run loops until the app hung (11,758 Mach ports, ~946 MB).
-- Pilot Light: read state through IOKit/IOPS APIs, not text; where `pmset` is unavoidable treat missing as "unset = 0", failures as unknown, run it off the main thread, and fail closed (unknown battery means no lid session).
+- Wide Awake: read state through IOKit/IOPS APIs, not text; where `pmset` is unavoidable treat missing as "unset = 0", failures as unknown, run it off the main thread, and fail closed (unknown battery means no lid session).
 
 ### 4. Privileged helper security and packaging details (places: 6)
 - Verify the XPC peer by audit token, not PID: modafinil [#4](https://github.com/narcotic-sh/modafinil/issues/4) ("Privileged helper validates XPC clients by PID (racy)"), fixed with `setConnectionCodeSigningRequirement`. Lidless [#27](https://github.com/nghialuong/Lidless/pull/27): any process can connect to an SMAppService daemon's Mach service; requirement must combine `identifier`, `anchor apple generic` and `certificate leaf[subject.OU]`, each closing a hole the others leave; Debug and Release helpers each demand their own app.
 - Helper needs an embedded Info.plist: Lidless [#17](https://github.com/nghialuong/Lidless/pull/17): without `CREATE_INFOPLIST_SECTION_IN_BINARY` the daemon had no code identity and launchd refused it ("EX_CONFIG"); the XPC call got neither reply nor error, so the toggle silently did nothing. Fix added XPC timeouts, re-registration after app update, and a one-click Reinstall Helper.
-- Unauthenticated channels may only turn things off: Lidless [#36](https://github.com/nghialuong/Lidless/pull/36) CLI uses a distributed notification for `off` only, "there is no `on`" because it "carries no sender identity". Insomnia [#133](https://github.com/krishhgg/Insomnia/issues/133) notes a URL scheme lets "a web page after the browser's 'open Insomnia?' prompt" start sessions. Pilot Light's URL scheme/CLI starting a lid session needs a decision: require the app's confirmation or cap duration.
+- Unauthenticated channels may only turn things off: Lidless [#36](https://github.com/nghialuong/Lidless/pull/36) CLI uses a distributed notification for `off` only, "there is no `on`" because it "carries no sender identity". Insomnia [#133](https://github.com/krishhgg/Insomnia/issues/133) notes a URL scheme lets "a web page after the browser's 'open Insomnia?' prompt" start sessions. Wide Awake's URL scheme/CLI starting a lid session needs a decision: require the app's confirmation or cap duration.
 - Crash in XPC error handlers under Swift 6 actor isolation: adrafinil [#12](https://github.com/kageroumado/adrafinil/pull/12) (mark `remoteObjectProxyWithErrorHandler` closures `@Sendable`).
 - Login Items shows developer name unless the LaunchAgent plist has `AssociatedBundleIdentifiers`: Capsomnia [#29](https://github.com/fuji-mak/Capsomnia/issues/29); Insomnia [#154](https://github.com/krishhgg/Insomnia/pull/154) replaced a shell-script agent so Login Items "shows Insomnia, not an unnamed shell script".
 
@@ -97,7 +97,7 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - A hung app ignores SIGTERM when handled on the main queue (Sleepless PR [#16](https://github.com/Aboudjem/Sleepless/pull/16)); watchdog must not depend on the app's main thread.
 - aerb/wakeful README: write `lid-session.json` (pid, expiry) "before setting the flag" so a crash between the two is recoverable.
 - demiaochen #2: lid setting "does not come back after a reboot. That is deliberate."
-- Pilot Light: Amphetamine 6's state-based root daemon (holds flag only while a signed app holds a named assertion) is the shape most of these converge on; add an uptime-based lease, fail-closed writes with read-back, and a confirming Quit.
+- Wide Awake: Amphetamine 6's state-based root daemon (holds flag only while a signed app holds a named assertion) is the shape most of these converge on; add an uptime-based lease, fail-closed writes with read-back, and a confirming Quit.
 
 ### 6. Thermal cutoff: `thermalState` is too late, single readings are too twitchy (places: 8)
 - Lidless [#34](https://github.com/nghialuong/Lidless/issues/34): 75 min lid-closed on battery, "chassis was very hot", but `ProcessInfo.thermalState` never left nominal; `pmset -g therm` "No thermal warning level has been recorded"; Apple defines `.serious` as "Fans are running at maximum speed". Fans read 2,320/2,505 rpm against a 7,826 max.
@@ -107,7 +107,7 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - Insomnia PR [#151](https://github.com/krishhgg/Insomnia/pull/151): turn on Low Power Mode for heat and keep it until nominal. vorssaint [#4561](https://github.com/vorssaint/vorssaint-utils/issues/4561): switching to Low Power Mode at 90 °C took a Mac "85.7 → 54 °C in 10 minutes, no sleep".
 - Insomnia [#55](https://github.com/krishhgg/Insomnia/issues/55) (5 reactions) and [#52](https://github.com/krishhgg/Insomnia/issues/52): commenter "I think it's better if it just goes to sleep for safety".
 - ClamDown and keepresso [#37](https://github.com/gyorgysh/keepresso/pull/37) drive fans because "macOS keeps a closed MacBook's fans near idle even when the chip is hot" (ClamDown README); ClamDown [#7](https://github.com/delef/ClamDown/issues/7): the SMC refused fan take-over from 0 rpm "7 of 7" times.
-- Pilot Light: thermal input = die temperature (debounced) plus thermal pressure; graduated response (Low Power Mode, then end + `IOPMSleepSystem`); keep cutoff reason distinct from user pause. Fan control is out of scope but is a differentiator two competitors use.
+- Wide Awake: thermal input = die temperature (debounced) plus thermal pressure; graduated response (Low Power Mode, then end + `IOPMSleepSystem`); keep cutoff reason distinct from user pause. Fan control is out of scope but is a differentiator two competitors use.
 
 ### 7. Display off on lid close: `displaysleepnow` works but has three traps (places: 9)
 - Fix that works: Lidless [#31](https://github.com/nghialuong/Lidless/issues/31)/[#37](https://github.com/nghialuong/Lidless/pull/37): listen for `kIOPMMessageClamshellStateChange`, wait ~1 s, confirm `AppleClamshellState`, run `pmset displaysleepnow` (no root). Second reporter: no "Display is turned off" entry for 75 min because a browser held `NoDisplaySleepAssertion`, so idle display sleep is unreliable.
@@ -115,7 +115,7 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - Trap 2, remote desktop and lock: keepresso [#18](https://github.com/gyorgysh/keepresso/issues/18) and [#62](https://github.com/gyorgysh/keepresso/issues/62): re-sleeping the display every few seconds returns remote sessions to the lock screen; fix holds the panel at 0% brightness instead. letitbrew [#53](https://github.com/ruban-24/letitbrew/issues/53): display blank/auto-lock loop after reopen on 27.2.
 - Trap 3, backlight restore: Insomnia [#121](https://github.com/krishhgg/Insomnia/issues/121)/[#171](https://github.com/krishhgg/Insomnia/pull/171): saved keyboard backlight 0 and restored it, leaving it off; "a close that reads 0 leaves the keyboard to macOS".
 - Brightness-0 alternative via private `DisplayServices`: Awayke [#7](https://github.com/daemonphantom/Awayke/issues/7), turnintoserver and MacMiniMode READMEs ("Only the backlight changes, so the Mac does not lock and remote desktop or running apps are not interrupted"). keepresso PR [#11](https://github.com/gyorgysh/keepresso/pull/11): drop the display assertion only when lid shut with no external display.
-- Pilot Light: offer "Display off when lid closes" with two methods (sleep display / backlight to 0), auto-skip when an external display is online or a screen-sharing session is active.
+- Wide Awake: offer "Display off when lid closes" with two methods (sleep display / backlight to 0), auto-skip when an external display is online or a screen-sharing session is active.
 
 ### 8. Locking with the lid closed (places: 7)
 - Insomnia PR [#71](https://github.com/krishhgg/Insomnia/pull/71): with `disablesleep 1` "the lock that normally comes with that sleep never happens"; `IORequestIdle` sleeps the display but "does not lock"; implemented via `SACLockScreenImmediate` from `login.framework` through `dlopen` (private API, so must fail loudly). Maintainer required copy saying computer-use agents "wait until you sign in".
@@ -128,7 +128,7 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - Insomnia PR [#120](https://github.com/krishhgg/Insomnia/pull/120): one-shot deadline timer fired a few ms early because "macOS steps the clock back by 10 to 30 ms now and then", and the session stuck at 00:00 with sleep still disabled.
 - PowerToys [#41205](https://github.com/microsoft/PowerToys/issues/41205): `--expire-at=01:00` at 23:00 was treated as past and left Awake in "zombie mode"; duongdev/wakeful [#6](https://github.com/duongdev/wakeful/pull/6): "A past time means tomorrow".
 - (KYA #157's negative timer is already in the existing file; this adds the opposite failure.)
-- Pilot Light: never pass `-t` to `caffeinate`; store wall-clock deadlines, re-check on wake and on `NSSystemClockDidChange`, re-arm if early.
+- Wide Awake: never pass `-t` to `caffeinate`; store wall-clock deadlines, re-check on wake and on `NSSystemClockDidChange`, re-arm if early.
 
 ### 10. Agent/command-tied holds leak or end early in predictable ways (places: 8)
 - Waiting for the user is not work: adrafinil [#20](https://github.com/kageroumado/adrafinil/issues/20) (AskUserQuestion/ExitPlanMode held ~48 min); keepresso [#56](https://github.com/gyorgysh/keepresso/issues/56): "stayed awake from a Saturday afternoon until Monday morning with no agent doing any work"; letitbrew [#23](https://github.com/ruban-24/letitbrew/issues/23) added "Waiting for you" which releases holds.
@@ -136,13 +136,13 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - CLI ergonomics: adrafinil [#25](https://github.com/kageroumado/adrafinil/issues/25): `release` with the key format `status --json` printed exited 0 and released nothing; "my cleanup script 'released' 24 assertions with exit 0 and zero effect".
 - Child process lifetime: wakepy PR [#572](https://github.com/wakepy/wakepy/pull/572): `caffeinate` leaked when Python was killed; Raycast Coffee zombie `caffeinate` children [#9410](https://github.com/raycast/extensions/issues/9410), [#26512](https://github.com/raycast/extensions/issues/26512) ("~4/min").
 - Claude Code itself runs `caffeinate -i -t 300` ([raycast #32378](https://github.com/raycast/extensions/issues/32378)), so the diagnostics window should attribute `caffeinate` to its parent process.
-- Pilot Light: `pilotlight run` must hold via its own assertion tied to its pid (dies with it) and forward signals; `wait <pid>` should report "pid exited" vs "timed out"; CLI exits non-zero when nothing matched; every hold gets a max lifetime default.
+- Wide Awake: `wideawake run` must hold via its own assertion tied to its pid (dies with it) and forward signals; `wait <pid>` should report "pid exited" vs "timed out"; CLI exits non-zero when nothing matched; every hold gets a max lifetime default.
 
 ### 11. Power-source automation needs debounce and must not fight manual sessions (places: 7)
 - vorssaint [#4263](https://github.com/vorssaint/vorssaint-utils/issues/4263): plugging an iPhone into the same charger "the Mac briefly loses power", so "Keep awake when power is connected" flickers the external display; asks for a 10-20 s delay. clapet [#13](https://github.com/mbenoukaiss/clapet/issues/13): same shared-adapter blip puts the Mac to sleep on Tahoe.
 - vorssaint [#4501](https://github.com/vorssaint/vorssaint-utils/issues/4501)/PR [#4833](https://github.com/vorssaint/vorssaint-utils/pull/4833): power rule only ended sessions it started; a restored Infinite manual session ignored unplug.
 - Demand for "follow the adapter" mode: MacMiniMode (whole product), Awayke [#11](https://github.com/daemonphantom/Awayke/issues/11), adrafinil PR [#41](https://github.com/kageroumado/adrafinil/pull/41), Insomnia [#186](https://github.com/krishhgg/Insomnia/issues/186), Lidless PR [#20](https://github.com/nghialuong/Lidless/pull/20) (separate "armed" intent from live state, list the failed checks).
-- Pilot Light: debounce power events (default ~10 s), define precedence (safety cutoff beats any session; "on power" trigger never ends a manual session unless the user opts in), show why an armed trigger isn't active.
+- Wide Awake: debounce power events (default ~10 s), define precedence (safety cutoff beats any session; "on power" trigger never ends a manual session unless the user opts in), show why an armed trigger isn't active.
 
 ### 12. Network and reachability with the lid closed (places: 5)
 - Sleepless [#13](https://github.com/Aboudjem/Sleepless/issues/13): router blip at 03:55, Mac never rejoined Wi-Fi, "around 840 failed connections in a row" over 14 h; PR [#14](https://github.com/Aboudjem/Sleepless/pull/14) power-cycles Wi-Fi after 3 min without a path.
@@ -156,7 +156,7 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 - double-shot [#5](https://github.com/noahelhadedy/double-shot/issues/5): 26 pt icon clipped on external displays' 24 pt menu bar.
 - adrafinil [#18](https://github.com/kageroumado/adrafinil/issues/18): closing Settings quit the app ~2 s later via automatic termination; [#9](https://github.com/kageroumado/adrafinil/pull/9)/[#11](https://github.com/kageroumado/adrafinil/pull/11): hidden icon was a dead end, fixed by opening the panel in a window on reopen. KYA [#239](https://github.com/newmarcel/KeepingYouAwake/pull/239): maintainer declined a hide-icon setting because Tahoe has it natively.
 - domzilla/Caffeine [#5](https://github.com/domzilla/Caffeine/pull/5) (7 reactions): template image.
-- Pilot Light: disable automatic/sudden termination, set accessory policy before creating the status item, require `/Applications`, 18-22 pt icon, handle reopen when hidden.
+- Wide Awake: disable automatic/sudden termination, set accessory policy before creating the status item, require `/Applications`, 18-22 pt icon, handle reopen when hidden.
 
 ### 14. Updates, installers and Homebrew (places: 10)
 - Never restart while holding: adrafinil PR [#21](https://github.com/kageroumado/adrafinil/pull/21) installs updates only when idle and "never while agents are awake" (unreachable daemon counts as "no"). [#36](https://github.com/kageroumado/adrafinil/issues/36): updater swapped the bundle but kept running the deleted binary. lockpaw PR #58: install "at a quiet moment, not on quit".
@@ -183,17 +183,17 @@ Ranking = how directly it changes Pilot Light's lid-mode helper, sessions, or CL
 ### 18. Presence ("stay green in Teams") is fragile and flagged by EDR (places: 4)
 - keepresso [#16](https://github.com/gyorgysh/keepresso/issues/16): Teams went Away after 5 min; "mouse move method" fixed it. [#35](https://github.com/gyorgysh/keepresso/issues/35): synthetic F15 resets system idle, so the app mistook its own poke for user input and fired every 11 s.
 - Jiggler [#43](https://github.com/bhaller/Jiggler/issues/43)/[#44](https://github.com/bhaller/Jiggler/issues/44): after Tahoe, Zen jiggle kept the Mac awake but Teams still went Away; [#33](https://github.com/bhaller/Jiggler/issues/33): "Jiggler blocked by Microsoft Defender" on a company Mac.
-- Pilot Light: if a mouse-move option exists, ignore self-generated events in idle accounting, and expect corporate EDR to flag it.
+- Wide Awake: if a mouse-move option exists, ignore self-generated events in idle accounting, and expect corporate EDR to flag it.
 
 ### 19. Smaller ideas with one or two sources
 - **Enterprise policy granularity**: PowerToys [#40546](https://github.com/microsoft/PowerToys/issues/40546): admin wants to disable only "awake indefinitely"; [#49141](https://github.com/microsoft/PowerToys/issues/49141) (53 reactions, redesigned flyout with "Attach to a process") drew an admin objection that it works like a jiggler to bypass lock timeouts. Candidate managed-preference keys: max duration, allow lid mode, allow indefinite.
 - **CLI while the app runs must talk to the app**: PowerToys [#16220](https://github.com/microsoft/PowerToys/issues/16220): CLI invocation "fails silently" when the tray instance runs. Insomnia PR [#99](https://github.com/krishhgg/Insomnia/pull/99) drives the running app via atomic `rename(2)` request files.
 - **Hover/diagnostics lists what's holding the session**: caffeine-ng #139 "Hovering mouse over the widget should show a list of applications that are keeping caffeine active". GNOME caffeine [#173](https://github.com/eonpatapon/gnome-shell-extension-caffeine/issues/173) (9 reactions): notification "Auto suspend and screensaver disabled" reads as turning something off; say what is on.
 - **Never block manual sleep from the plain keep-awake mode**: GNOME caffeine [#353](https://github.com/eonpatapon/gnome-shell-extension-caffeine/issues/353) (12 reactions): extension inhibited manual suspend.
-- **SIGINT children before manual sleep**: sunknudsen/wakeful ("gracefully handle manual sleep by sending SIGINT to child processes") for `pilotlight run`.
+- **SIGINT children before manual sleep**: sunknudsen/wakeful ("gracefully handle manual sleep by sending SIGINT to child processes") for `wideawake run`.
 - **Block shutdown/restart during a job**: wakepy [#489](https://github.com/wakepy/wakepy/issues/489); Windows Don't Sleep 10.44 ("prevents standby, hibernate, shutdown and restart", plus "Network Traffic based" and "CPU Load based" rules, softwareok.com, read 2026-12-10).
 - **Keep USB DAC / external drive awake**: vorssaint [#4875](https://github.com/vorssaint/vorssaint-utils/issues/4875) (silent stream), [#4817](https://github.com/vorssaint/vorssaint-utils/issues/4817) ("Many users rely on separate apps like Amphetamine solely for its 'Drive Alive'").
-- **Health check / copy diagnostics**: MacMiniMode README (checks Remote Login, Screen Sharing, battery, power settings; "Copy Diagnostics"). Fits Pilot Light's diagnostics window.
+- **Health check / copy diagnostics**: MacMiniMode README (checks Remote Login, Screen Sharing, battery, power settings; "Copy Diagnostics"). Fits Wide Awake's diagnostics window.
 - **Stats**: vigil PR [#2](https://github.com/dbuskariol/vigil/pull/2) per-session and lifetime (total, lid-closed, longest).
 - **MCP control**: MacMiniMode PR [#4](https://github.com/Pama-Lee/MacMiniMode/pull/4) (2 reactions), adrafinil README ("CLI and MCP access").
 - **Control Center toggle**: modafinil [#5](https://github.com/narcotic-sh/modafinil/issues/5) (declined; motivation was crowded menu bars).

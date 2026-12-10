@@ -3,19 +3,19 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>ai.amankumar.pilotlight.helper</string>
+	<string>ai.amankumar.wideawake.helper</string>
 	<key>BundleProgram</key>
-	<string>Contents/MacOS/PilotLightHelper</string>
+	<string>Contents/MacOS/WideAwakeHelper</string>
 	<key>MachServices</key>
 	<dict>
-		<key>ai.amankumar.pilotlight.helper</key>
+		<key>ai.amankumar.wideawake.helper</key>
 		<true/>
 	</dict>
 	<key>RunAtLoad</key>
 	<true/>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>
-		<string>ai.amankumar.pilotlight</string>
+		<string>ai.amankumar.wideawake</string>
 	</array>
 </dict>
 </plist>

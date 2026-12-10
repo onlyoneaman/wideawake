@@ -3,10 +3,10 @@ import SwiftUI
 
 #if !APP_STORE
 enum CLIInstaller {
-    static let linkPath = "/usr/local/bin/pilotlight"
+    static let linkPath = "/usr/local/bin/wideawake"
 
     static var bundledPath: String {
-        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/pilotlight").path
+        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/wideawake").path
     }
 
     static var isInstalled: Bool {
@@ -41,10 +41,10 @@ struct AutomationSettings: View {
         Form {
             Section("Command line") {
                 #if APP_STORE
-                Text("The `pilotlight` command comes with the free download from GitHub and works with this app.")
+                Text("The `wideawake` command comes with the free download from GitHub and works with this app.")
                     .fixedSize(horizontal: false, vertical: true)
                 #else
-                LabeledContent("pilotlight command") {
+                LabeledContent("wideawake command") {
                     if installed {
                         Label("Installed in /usr/local/bin", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
@@ -56,19 +56,19 @@ struct AutomationSettings: View {
                 }
                 if let installError { Text(installError).font(.caption).foregroundStyle(.red) }
                 #endif
-                Example("pilotlight on 2h --display", "Awake for 2 hours, screen on")
-                Example("pilotlight run -- npm run build", "Awake while a command runs, then back to normal")
-                Example("pilotlight wait 4242 --lid", "Awake while process 4242 runs, lid closed too")
-                Example("pilotlight off", "End the main session")
-                Example("pilotlight why", "What is keeping the Mac awake")
-                Example("pilotlight status --json", "Machine-readable state for scripts")
+                Example("wideawake on 2h --display", "Awake for 2 hours, screen on")
+                Example("wideawake run -- npm run build", "Awake while a command runs, then back to normal")
+                Example("wideawake wait 4242 --lid", "Awake while process 4242 runs, lid closed too")
+                Example("wideawake off", "End the main session")
+                Example("wideawake why", "What is keeping the Mac awake")
+                Example("wideawake status --json", "Machine-readable state for scripts")
             }
             Section("URL scheme") {
-                Example("open -g \"pilotlight://on?duration=90m&display=1\"", "Start a 90-minute session in the background")
-                Example("open -g \"pilotlight://on?until=18:30&lid=1\"", "Until 6:30 pm, lid closed allowed")
-                Example("open -g \"pilotlight://toggle\"", "Turn the main session on or off")
-                Example("open -g \"pilotlight://extend?duration=15m\"", "Add 15 minutes")
-                Example("open -g \"pilotlight://off?all=1\"", "End every session")
+                Example("open -g \"wideawake://on?duration=90m&display=1\"", "Start a 90-minute session in the background")
+                Example("open -g \"wideawake://on?until=18:30&lid=1\"", "Until 6:30 pm, lid closed allowed")
+                Example("open -g \"wideawake://toggle\"", "Turn the main session on or off")
+                Example("open -g \"wideawake://extend?duration=15m\"", "Add 15 minutes")
+                Example("open -g \"wideawake://off?all=1\"", "End every session")
                 if model.lidHelper != nil {
                     Toggle("Let links turn on lid-closed mode", isOn: setting(model, \.allowLinksToCloseLid))
                     Text("Off by default, because any web page can open a link.")

@@ -1,5 +1,5 @@
 import AppKit
-import PilotCore
+import WideAwakeCore
 import SwiftUI
 
 /// "What is keeping my Mac awake?", refreshed every two seconds while open.

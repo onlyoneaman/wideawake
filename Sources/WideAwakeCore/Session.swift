@@ -3,7 +3,7 @@ import Foundation
 public enum EndCondition: Codable, Hashable, Sendable {
     case indefinite
     case until(Date)
-    /// Held by a connected client, such as `pilotlight run`; ends when that client disconnects.
+    /// Held by a connected client, such as `wideawake run`; ends when that client disconnects.
     case client(name: String)
     case app(bundleID: String, name: String)
     /// Ends once the file or folder at `path` stops changing for `idleSeconds`, or disappears.

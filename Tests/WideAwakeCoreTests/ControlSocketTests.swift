@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import PilotCore
+@testable import WideAwakeCore
 
 @Suite struct ControlSocketTests {
     func temporarySocketPath() -> String {

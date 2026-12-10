@@ -1,5 +1,5 @@
 import Foundation
-import PilotCore
+import WideAwakeCore
 import UserNotifications
 
 /// Posts a notification only when something happens that the user did not do themselves:

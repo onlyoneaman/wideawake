@@ -19,7 +19,7 @@ public enum LidAvailability: Equatable, Sendable {
     public var message: String {
         switch self {
         case .ready: "Ready"
-        case .notInstalled: "Not set up yet. Open Settings › Lid Closed, or run `pilotlight lid install`."
+        case .notInstalled: "Not set up yet. Open Settings › Lid Closed, or run `wideawake lid install`."
         case .needsApproval: "Waiting for approval in System Settings › General › Login Items."
         case .failed(let message): message
         }

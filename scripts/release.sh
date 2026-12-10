@@ -4,7 +4,7 @@
 #   scripts/release.sh appstore   App Store package uploaded to App Store Connect
 # Needs an "Apple Distribution" (appstore) or "Developer ID Application" (direct) certificate for
 # DEVELOPMENT_TEAM in Config/Local.xcconfig. Direct also needs a notarytool keychain profile:
-#   xcrun notarytool store-credentials pilotlight-notary --apple-id <id> --team-id <team>
+#   xcrun notarytool store-credentials wideawake-notary --apple-id <id> --team-id <team>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,13 +17,13 @@ xcodegen generate -q
 swift test
 
 case "$EDITION" in
-  direct)   SCHEME=PilotLight;         METHOD=developer-id;       NEEDS="Developer ID Application" ;;
-  appstore) SCHEME=PilotLightAppStore; METHOD=app-store-connect;  NEEDS="Apple Distribution" ;;
+  direct)   SCHEME=WideAwake;         METHOD=developer-id;       NEEDS="Developer ID Application" ;;
+  appstore) SCHEME=WideAwakeAppStore; METHOD=app-store-connect;  NEEDS="Apple Distribution" ;;
   *) echo "usage: scripts/release.sh direct|appstore"; exit 1 ;;
 esac
 security find-identity -v -p codesigning | grep -q "$NEEDS" || { echo "No \"$NEEDS\" certificate in the keychain."; exit 1; }
 
-xcodebuild -project PilotLight.xcodeproj -scheme "$SCHEME" -configuration Release \
+xcodebuild -project WideAwake.xcodeproj -scheme "$SCHEME" -configuration Release \
   -archivePath "$OUT/$SCHEME.xcarchive" archive \
   CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="$NEEDS" -allowProvisioningUpdates
 
@@ -42,13 +42,13 @@ xcodebuild -exportArchive -archivePath "$OUT/$SCHEME.xcarchive" -exportPath "$OU
   -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates
 
 if [[ $EDITION == direct ]]; then
-  APP="$OUT/Pilot Light.app"
+  APP="$OUT/Wide Awake.app"
   codesign --verify --deep --strict "$APP"
   VERSION=$(defaults read "$PWD/$APP/Contents/Info" CFBundleShortVersionString)
-  DMG="$OUT/PilotLight-$VERSION.dmg"
-  hdiutil create -volname "Pilot Light" -srcfolder "$APP" -ov -format UDZO "$DMG"
+  DMG="$OUT/WideAwake-$VERSION.dmg"
+  hdiutil create -volname "Wide Awake" -srcfolder "$APP" -ov -format UDZO "$DMG"
   codesign --sign "Developer ID Application" --timestamp "$DMG"
-  xcrun notarytool submit "$DMG" --keychain-profile pilotlight-notary --wait
+  xcrun notarytool submit "$DMG" --keychain-profile wideawake-notary --wait
   xcrun stapler staple "$DMG"
   spctl --assess --type open --context context:primary-signature -v "$DMG"
   echo "Ready: $DMG"

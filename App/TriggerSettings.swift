@@ -1,5 +1,5 @@
 import AppKit
-import PilotCore
+import WideAwakeCore
 import SwiftUI
 
 struct TriggerSettings: View {
