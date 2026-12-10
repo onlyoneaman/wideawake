@@ -75,7 +75,8 @@ final class LidState: @unchecked Sendable {
                 return "Could not record helper state: \(error.localizedDescription)"
             }
             if let error = setSleepDisabled(true) {
-                try? FileManager.default.removeItem(at: markerURL)
+                // pmset may have applied it anyway; the flag was off before this, so it is ours to undo.
+                if setSleepDisabled(false) == nil { try? FileManager.default.removeItem(at: markerURL) }
                 return error
             }
             return nil
@@ -103,7 +104,13 @@ final class LidState: @unchecked Sendable {
             let detail = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             return "pmset failed (\(process.terminationStatus)): \(detail.trimmingCharacters(in: .whitespacesAndNewlines))"
         }
-        guard SleepDiagnostics.isSleepDisabled() == disabled else {
+        // The I/O Registry can lag the preference pmset just wrote.
+        var settled = SleepDiagnostics.isSleepDisabled() == disabled
+        for _ in 0..<20 where !settled {
+            Thread.sleep(forTimeInterval: 0.1)
+            settled = SleepDiagnostics.isSleepDisabled() == disabled
+        }
+        guard settled else {
             return "pmset ran but SleepDisabled is still \(disabled ? "off" : "on")."
         }
         log.notice("SleepDisabled is now \(disabled ? 1 : 0)")
