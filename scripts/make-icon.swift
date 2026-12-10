@@ -6,18 +6,19 @@ func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
     NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
 }
 
-func flamePath(scale s: CGFloat, center c: CGPoint) -> NSBezierPath {
-    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: c.x + x * s, y: c.y + y * s) }
+func eyePath(center c: CGPoint, width w: CGFloat, height h: CGFloat) -> NSBezierPath {
+    let left = CGPoint(x: c.x - w / 2, y: c.y)
+    let right = CGPoint(x: c.x + w / 2, y: c.y)
     let path = NSBezierPath()
-    path.move(to: p(0, -230))
-    path.curve(to: p(152, -66), controlPoint1: p(96, -230), controlPoint2: p(152, -158))
-    path.curve(to: p(48, 132), controlPoint1: p(152, 22), controlPoint2: p(84, 70))
-    path.curve(to: p(10, 262), controlPoint1: p(22, 176), controlPoint2: p(12, 220))
-    path.curve(to: p(-72, 96), controlPoint1: p(-4, 214), controlPoint2: p(-30, 150))
-    path.curve(to: p(-152, -66), controlPoint1: p(-118, 38), controlPoint2: p(-152, 4))
-    path.curve(to: p(0, -230), controlPoint1: p(-152, -158), controlPoint2: p(-96, -230))
+    path.move(to: left)
+    path.curve(to: right, controlPoint1: CGPoint(x: c.x - w * 0.24, y: c.y + h * 0.62), controlPoint2: CGPoint(x: c.x + w * 0.24, y: c.y + h * 0.62))
+    path.curve(to: left, controlPoint1: CGPoint(x: c.x + w * 0.24, y: c.y - h * 0.62), controlPoint2: CGPoint(x: c.x - w * 0.24, y: c.y - h * 0.62))
     path.close()
     return path
+}
+
+func circle(_ c: CGPoint, _ r: CGFloat) -> NSBezierPath {
+    NSBezierPath(ovalIn: NSRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
 }
 
 func render(size: Int) -> NSBitmapImageRep {
@@ -26,8 +27,7 @@ func render(size: Int) -> NSBitmapImageRep {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let k = CGFloat(size) / 1024
-    let ctx = NSGraphicsContext.current!.cgContext
-    ctx.scaleBy(x: k, y: k)
+    NSGraphicsContext.current!.cgContext.scaleBy(x: k, y: k)
 
     // macOS icon grid: an 824-pt rounded square centred on a 1024 canvas.
     let tile = NSRect(x: 100, y: 100, width: 824, height: 824)
@@ -38,49 +38,53 @@ func render(size: Int) -> NSBitmapImageRep {
     shadow.shadowOffset = NSSize(width: 0, height: -10)
     shadow.shadowBlurRadius = 24
     shadow.set()
-    color(0x17171C).setFill()
+    color(0x101531).setFill()
     shape.fill()
     NSGraphicsContext.restoreGraphicsState()
 
+    let center = CGPoint(x: 512, y: 512)
     NSGraphicsContext.saveGraphicsState()
     shape.addClip()
-    NSGradient(colors: [color(0x2A2B33), color(0x18181D), color(0x0F0F13)], atLocations: [0, 0.55, 1], colorSpace: .deviceRGB)!.draw(in: tile, angle: -90)
-    let center = CGPoint(x: 512, y: 486)
-    NSGradient(colors: [color(0xFF8A3D, 0.36), color(0xFF6A2B, 0.12), color(0xFF6A2B, 0)], atLocations: [0, 0.5, 1], colorSpace: .deviceRGB)!
-        .draw(fromCenter: CGPoint(x: 512, y: 470), radius: 0, toCenter: CGPoint(x: 512, y: 470), radius: 400, options: [])
-    // Glass sheen across the top half.
-    NSGradient(colors: [color(0xFFFFFF, 0.045), color(0xFFFFFF, 0)], atLocations: [0, 1], colorSpace: .deviceRGB)!
+    NSGradient(colors: [color(0x2B3A72), color(0x161D42), color(0x0B0F24)], atLocations: [0, 0.55, 1], colorSpace: .deviceRGB)!.draw(in: tile, angle: -90)
+    NSGradient(colors: [color(0xFFB347, 0.30), color(0xFF8A3D, 0.08), color(0xFF8A3D, 0)], atLocations: [0, 0.5, 1], colorSpace: .deviceRGB)!
+        .draw(fromCenter: center, radius: 0, toCenter: center, radius: 420, options: [])
+    NSGradient(colors: [color(0xFFFFFF, 0.05), color(0xFFFFFF, 0)], atLocations: [0, 1], colorSpace: .deviceRGB)!
         .draw(in: NSRect(x: tile.minX, y: tile.midY, width: tile.width, height: tile.height / 2), angle: -90)
     NSGraphicsContext.restoreGraphicsState()
 
-    // Thin rim light.
     let rim = NSBezierPath(roundedRect: tile.insetBy(dx: 1.5, dy: 1.5), xRadius: 184.5, yRadius: 184.5)
     rim.lineWidth = 3
-    color(0xFFFFFF, 0.09).setStroke()
+    color(0xFFFFFF, 0.10).setStroke()
     rim.stroke()
 
-    let outer = flamePath(scale: 1.08, center: center)
+    // The eye, wide open.
+    let eye = eyePath(center: center, width: 620, height: 400)
     NSGraphicsContext.saveGraphicsState()
-    let bloom = NSShadow()
-    bloom.shadowColor = color(0xFF7A2F, 0.5)
-    bloom.shadowBlurRadius = 70
-    bloom.shadowOffset = .zero
-    bloom.set()
-    color(0xFF8A3D).setFill()
-    outer.fill()
-    NSGraphicsContext.restoreGraphicsState()
-    NSGraphicsContext.saveGraphicsState()
-    outer.addClip()
-    NSGradient(colors: [color(0x2F7BFF), color(0x7DB6FF), color(0xD9E9FF), color(0xFFEFD0), color(0xFFB347), color(0xFF7A2F), color(0xEE4B2B)],
-               atLocations: [0, 0.08, 0.17, 0.28, 0.47, 0.73, 1], colorSpace: .deviceRGB)!
-        .draw(in: outer.bounds, angle: 90)
+    let glow = NSShadow()
+    glow.shadowColor = color(0xFFC46B, 0.45)
+    glow.shadowBlurRadius = 60
+    glow.shadowOffset = .zero
+    glow.set()
+    color(0xF7F3EA).setFill()
+    eye.fill()
     NSGraphicsContext.restoreGraphicsState()
 
-    let inner = flamePath(scale: 0.5, center: CGPoint(x: center.x, y: center.y - 126))
     NSGraphicsContext.saveGraphicsState()
-    inner.addClip()
-    NSGradient(colors: [color(0xBFE0FF), color(0xFFFFFF), color(0xFFF1C9)], atLocations: [0, 0.35, 1], colorSpace: .deviceRGB)!
-        .draw(in: inner.bounds, angle: 90)
+    eye.addClip()
+    NSGradient(colors: [color(0xFFFFFF), color(0xEFEAE0)], atLocations: [0, 1], colorSpace: .deviceRGB)!.draw(in: eye.bounds, angle: -90)
+    let iris = circle(center, 136)
+    NSGradient(colors: [color(0xFFD884), color(0xFFA63F), color(0xE5631F)], atLocations: [0, 0.6, 1], colorSpace: .deviceRGB)!
+        .draw(in: iris, relativeCenterPosition: NSPoint(x: 0, y: 0.25))
+    color(0xA8441A, 0.35).setStroke()
+    iris.lineWidth = 6
+    iris.stroke()
+    color(0x17120E).setFill()
+    circle(center, 58).fill()
+    color(0xFFFFFF, 0.95).setFill()
+    circle(CGPoint(x: center.x + 46, y: center.y + 50), 24).fill()
+    // The upper lid casts a soft shadow onto the eye.
+    NSGradient(colors: [color(0x2A2140, 0.24), color(0x2A2140, 0.08), color(0x2A2140, 0)], atLocations: [0, 0.45, 1], colorSpace: .deviceRGB)!
+        .draw(in: NSRect(x: eye.bounds.minX, y: eye.bounds.maxY - 230, width: eye.bounds.width, height: 230), angle: -90)
     NSGraphicsContext.restoreGraphicsState()
 
     NSGraphicsContext.restoreGraphicsState()

@@ -15,25 +15,50 @@ struct MenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HeaderView(model: model)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Wide Awake").font(.system(size: 15, weight: .bold))
+                Spacer()
+                Text(powerText).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .padding(.horizontal, 8)
+            TilesRow(model: model, openLidSettings: { openSettings(.lid) })
+            Divider()
+            durations
             if let primary = coordinator.primary, primary.end.deadline != nil {
                 ExtendRow(model: model)
             }
-            Divider()
-            durations
-            Divider()
-            OptionsSection(model: model, openLidSettings: { openSettings(.lid) })
-            whileMenu
             if showsSessionList {
                 Divider()
-                SessionList(model: model)
+                SessionList(model: model).padding(.horizontal, 8)
             }
-            NoticeView(model: model)
+            if NoticeView.hasContent(model) {
+                NoticeView(model: model).padding(.horizontal, 8)
+            }
             Divider()
-            FooterView(model: model, openSettings: { openSettings(nil) }, openDiagnostics: openDiagnostics)
+            VStack(spacing: 0) {
+                whileMenu
+                Button("What's Keeping My Mac Awake…", action: openDiagnostics).buttonStyle(MenuRowStyle())
+                Button("Settings…") { openSettings(nil) }
+                    .buttonStyle(MenuRowStyle(shortcut: "⌘,"))
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+            Divider()
+            Button("Quit", action: model.quit)
+                .buttonStyle(MenuRowStyle(shortcut: "⌘Q"))
+                .keyboardShortcut("q", modifiers: .command)
         }
-        .padding(14)
-        .frame(width: 304)
+        .padding(12)
+        .frame(width: 300)
+    }
+
+    private var powerText: String {
+        let power = coordinator.power
+        var parts: [String] = []
+        if power.hasBattery, let percent = power.batteryPercent {
+            parts.append("\(percent)%" + (power.onExternalPower ? (power.isCharging ? " charging" : " plugged in") : ""))
+        }
+        if coordinator.thermal >= .serious { parts.append(coordinator.thermal.description) }
+        return parts.joined(separator: " · ")
     }
 
     private var showsSessionList: Bool {
@@ -42,7 +67,7 @@ struct MenuView: View {
 
     private var durations: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Keep awake for").font(.subheadline).foregroundStyle(.secondary)
+            Text("Keep awake for").font(.caption.weight(.medium)).foregroundStyle(.secondary).padding(.horizontal, 8)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(model.settings.presets, id: \.self) { minutes in
                     Button(PresetFormatter.label(minutes)) { model.start(minutes: minutes) }
@@ -75,14 +100,6 @@ struct MenuView: View {
     }
 
     private var whileMenu: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "hourglass").frame(width: 18).foregroundStyle(.secondary).accessibilityHidden(true)
-            whileMenuButton
-            Spacer()
-        }
-    }
-
-    private var whileMenuButton: some View {
         Menu {
             Section("While an app is open") {
                 ForEach(AppModel.userApps(), id: \.processIdentifier) { app in
@@ -100,11 +117,19 @@ struct MenuView: View {
                 Button("A Download or File…") { chooseFile() }
             }
         } label: {
-            Text("Keep awake while…")
+            HStack {
+                Text("Keep Awake While")
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+            }
+            .font(.system(size: 13))
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .contentShape(Rectangle())
         }
         .menuStyle(.button)
-        .buttonStyle(.borderless)
-        .fixedSize()
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
     }
 
     private func chooseFile() {
