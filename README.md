@@ -4,6 +4,11 @@ Wide Awake keeps your Mac awake, then lets it sleep. It's a menu bar app for mac
 
 <img src="docs/images/menu.png" width="320" alt="The Wide Awake menu with a timed session and an app session running">
 
+## Install
+
+- **Direct download** (lid-closed mode and the `wideawake` command included): [latest release](https://github.com/onlyoneaman/wideawake/releases/latest). Signed with Developer ID and notarized by Apple.
+- **Mac App Store:** in review.
+
 ## What it does
 
 - **Sessions.** Stay awake for 15 minutes to 8 hours, until a time of day, or until you turn it off. Add time to a running timer. Keep the screen on too, or only the Mac.

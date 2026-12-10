@@ -34,6 +34,10 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/WideAwake.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Developer ID Application
     postBuildScripts:
       - name: Embed helper, launchd plist and CLI
         basedOnDependencyAnalysis: false
@@ -45,8 +49,11 @@ targets:
           cp -f "${SRCROOT}/Helper/ai.amankumar.wideawake.helper.plist" "$APP/Contents/Library/LaunchDaemons/"
           cp -f "${BUILT_PRODUCTS_DIR}/wideawake" "$APP/Contents/Helpers/wideawake"
           IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY:--}"
+          # Notarization needs a secure timestamp; Debug builds skip the network round trip.
+          STAMP="--timestamp=none"
+          [ "$CONFIGURATION" = "Release" ] && STAMP="--timestamp"
           for BIN in "$APP/Contents/MacOS/WideAwakeHelper" "$APP/Contents/Helpers/wideawake"; do
-            /usr/bin/codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$BIN"
+            /usr/bin/codesign --force --options runtime $STAMP --sign "$IDENTITY" "$BIN"
           done
   WideAwakeAppStore:
     type: application

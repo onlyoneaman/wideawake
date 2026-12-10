@@ -3,8 +3,8 @@
 #   scripts/release.sh direct     Developer ID signed, notarized, stapled DMG in build/release/
 #   scripts/release.sh appstore   signed App Store .pkg in build/release/, ready for `asc builds upload`
 # Needs an "Apple Distribution" (appstore) or "Developer ID Application" (direct) certificate for
-# DEVELOPMENT_TEAM in Config/Local.xcconfig. Direct also needs a notarytool keychain profile:
-#   xcrun notarytool store-credentials wideawake-notary --apple-id <id> --team-id <team>
+# DEVELOPMENT_TEAM in Config/Local.xcconfig. Direct notarizes with an App Store Connect API key
+# (ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY_PATH) or a notarytool keychain profile named wideawake-notary.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -40,16 +40,16 @@ if [[ $EDITION == appstore ]]; then
 </dict></plist>
 PLIST
 else
-  xcodebuild -project WideAwake.xcodeproj -scheme "$SCHEME" -configuration Release \
-    -archivePath "$OUT/$SCHEME.xcarchive" archive \
-    CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="$NEEDS" -allowProvisioningUpdates
+  # Signing comes from project.yml (Release): Developer ID Application, no provisioning profile.
+  xcodebuild -project WideAwake.xcodeproj -scheme "$SCHEME" -configuration Release -archivePath "$OUT/$SCHEME.xcarchive" archive
   cat > "$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>developer-id</string>
   <key>teamID</key><string>$TEAM</string>
-  <key>signingStyle</key><string>automatic</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Developer ID Application</string>
 </dict></plist>
 PLIST
 fi
@@ -63,7 +63,11 @@ if [[ $EDITION == direct ]]; then
   DMG="$OUT/WideAwake-$VERSION.dmg"
   hdiutil create -volname "Wide Awake" -srcfolder "$APP" -ov -format UDZO "$DMG"
   codesign --sign "Developer ID Application" --timestamp "$DMG"
-  xcrun notarytool submit "$DMG" --keychain-profile wideawake-notary --wait
+  if [[ -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" && -n "${ASC_PRIVATE_KEY_PATH:-}" ]]; then
+    xcrun notarytool submit "$DMG" --key "$ASC_PRIVATE_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait
+  else
+    xcrun notarytool submit "$DMG" --keychain-profile wideawake-notary --wait
+  fi
   xcrun stapler staple "$DMG"
   spctl --assess --type open --context context:primary-signature -v "$DMG"
   echo "Ready: $DMG"
