@@ -19,7 +19,7 @@ public enum TriggerCondition: Codable, Hashable, Sendable {
         case .externalDisplay: "an external display is connected"
         case .volumeMounted(let name): "the drive \"\(name)\" is connected"
         case .schedule(let days, let start, let end):
-            "\(Self.dayList(days)) \(Self.clock(start))–\(Self.clock(end))"
+            "it's \(Self.clock(start))–\(Self.clock(end)) \(Self.dayList(days))"
         }
     }
 
@@ -34,10 +34,10 @@ public enum TriggerCondition: Codable, Hashable, Sendable {
 
     static func dayList(_ days: Set<Int>) -> String {
         if days.count == 7 { return "every day" }
-        if days == [2, 3, 4, 5, 6] { return "weekdays" }
-        if days == [1, 7] { return "weekends" }
+        if days == [2, 3, 4, 5, 6] { return "on weekdays" }
+        if days == [1, 7] { return "on weekends" }
         let symbols = Calendar.current.shortWeekdaySymbols
-        return days.sorted().compactMap { (1...7).contains($0) ? symbols[$0 - 1] : nil }.joined(separator: ", ")
+        return "on " + days.sorted().compactMap { (1...7).contains($0) ? symbols[$0 - 1] : nil }.joined(separator: ", ")
     }
 }
 
