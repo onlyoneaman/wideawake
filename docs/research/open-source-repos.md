@@ -212,3 +212,20 @@ Ranking = how directly it changes Wide Awake's lid-mode helper, sessions, or CLI
 - Windows Don't Sleep is closed source; only its product page was read.
 - Stars change fast for 2026 repos; Insomnia went from 0 to 2,244 in under 3 months.
 - Not checked: whether letitbrew and vigil use SMAppService or sudoers (README wording only).
+
+## 4. Commit-history lessons (read 2026-12-11)
+
+Fix commits read from 18 repos. Sources are commit hashes in each repo.
+
+| Lesson | Source | Wide Awake |
+| --- | --- | --- |
+| A hung `pmset` stops a helper for good; give it a time limit | delef/ClamDown bdf6cbd | Helper now kills `pmset` after 10 s and reports it |
+| One failed "turn sleep back on" leaves the Mac unable to sleep with nothing left to undo it; retry | gyorgysh/keepresso 995e7c5 | Helper watchdog retries a failed switch-off while it still owns the flag |
+| After an update, launchd keeps running the old helper | nghialuong/Lidless e27a582; sorkila/lockpaw b2d5577 | Helper exits when its binary was replaced and nobody holds it; launchd starts the new one on demand |
+| Mirrored external displays weren't counted | newmarcel/KeepingYouAwake 2402f3e (#210) | External displays count whether or not they mirror |
+| XPC error handlers in a main-actor class crash under Swift 6 | kageroumado/adrafinil ae056f6, 0fc5b92 | Already `@Sendable`; same class of bug as our 1.0.0 helper crash |
+| `isolated deinit` aborts on macOS 26.2 | krishhgg/Insomnia 8f1ddb9, d06aa88 | Not used |
+| Validate the XPC peer's running code, not the file at its path; fail closed | kageroumado/adrafinil 5b81a03, ffdd300 | `setCodeSigningRequirement` checks the running peer; no team id refuses all |
+| A missing `SleepDisabled` line in `pmset -g` means off | delef/ClamDown 0a63b63 | We read the I/O Registry; a missing key reads as off |
+| Lid state must come from the clamshell message, or a fast close/open is lost | daemonphantom/Awayke fd736fc | Already read from the message argument |
+| Re-read trigger inputs after wake before acting on them | gyorgysh/keepresso cce3801, 8c163fe | Triggers re-read live state on each refresh |

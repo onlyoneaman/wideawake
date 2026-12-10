@@ -32,12 +32,30 @@ final class LidState: @unchecked Sendable {
     }
 
     /// macOS resets SleepDisabled when the power source changes on Apple Silicon, so while
-    /// anyone holds lid-closed mode, put it back whenever it has been switched off.
+    /// anyone holds lid-closed mode, put it back whenever it has been switched off. With no
+    /// holders, retry a switch-off that failed earlier, or nothing would ever undo it.
     func reassertIfNeeded() {
         queue.sync {
-            guard !holders.isEmpty, FileManager.default.fileExists(atPath: markerURL.path), !SleepDiagnostics.isSleepDisabled() else { return }
+            guard FileManager.default.fileExists(atPath: markerURL.path) else { return }
+            if holders.isEmpty {
+                log.notice("Retrying a failed switch-off")
+                if let error = reconcile() { log.error("Retry failed: \(error, privacy: .public)") }
+                return
+            }
+            guard !SleepDiagnostics.isSleepDisabled() else { return }
             log.notice("SleepDisabled was reset by the system; turning it back on")
             if let error = setSleepDisabled(true) { log.error("Reassert failed: \(error, privacy: .public)") }
+        }
+    }
+
+    /// An app update replaces this binary, but launchd keeps the old process running. Once nobody
+    /// holds lid-closed mode, exit so launchd starts the new one on the next connection.
+    func exitIfReplaced(launchedFile: FileIdentity?) {
+        queue.sync {
+            guard holders.isEmpty, !FileManager.default.fileExists(atPath: markerURL.path),
+                  let launchedFile, FileIdentity.ofRunningExecutable() != launchedFile else { return }
+            log.notice("Helper binary was replaced; exiting so launchd starts the new one")
+            exit(0)
         }
     }
 
@@ -94,12 +112,18 @@ final class LidState: @unchecked Sendable {
         let pipe = Pipe()
         process.standardError = pipe
         process.standardOutput = FileHandle.nullDevice
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in finished.signal() }
         do {
             try process.run()
         } catch {
             return "pmset could not run: \(error.localizedDescription)"
         }
-        process.waitUntilExit()
+        // A hung pmset would otherwise block this queue, and with it every later request.
+        if finished.wait(timeout: .now() + 10) == .timedOut {
+            process.terminate()
+            return "pmset didn't finish within 10 seconds."
+        }
         guard process.terminationStatus == 0 else {
             let detail = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             return "pmset failed (\(process.terminationStatus)): \(detail.trimmingCharacters(in: .whitespacesAndNewlines))"
@@ -115,6 +139,23 @@ final class LidState: @unchecked Sendable {
         }
         log.notice("SleepDisabled is now \(disabled ? 1 : 0)")
         return nil
+    }
+}
+
+/// The file behind a path, so a replaced binary at the same path reads as different.
+struct FileIdentity: Equatable, Sendable {
+    var inode: UInt64
+    var modified: Date
+
+    static func ofRunningExecutable() -> FileIdentity? {
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        guard proc_pidpath(getpid(), &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        let path = String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: path),
+              let inode = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value,
+              let modified = attributes[.modificationDate] as? Date
+        else { return nil }
+        return FileIdentity(inode: inode, modified: modified)
     }
 }
 
@@ -180,10 +221,14 @@ let delegate = ListenerDelegate()
 delegate.state.recoverAtLaunch()
 
 let state = delegate.state
+let launchedFile = FileIdentity.ofRunningExecutable()
 let watchdog = DispatchSource.makeTimerSource(queue: .global())
 watchdog.schedule(deadline: .now() + 5, repeating: 5, leeway: .seconds(1))
 // Top-level closures are main-actor isolated; this one runs on a global queue.
-watchdog.setEventHandler { @Sendable [state] in state.reassertIfNeeded() }
+watchdog.setEventHandler { @Sendable [state] in
+    state.reassertIfNeeded()
+    state.exitIfReplaced(launchedFile: launchedFile)
+}
 watchdog.resume()
 
 if let source = IOPSNotificationCreateRunLoopSource({ _ in

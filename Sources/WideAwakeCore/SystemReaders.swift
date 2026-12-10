@@ -131,7 +131,8 @@ public enum DisplayReader {
         guard CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 else { return 0 }
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
         guard CGGetOnlineDisplayList(count, &displays, &count) == .success else { return 0 }
-        return displays.prefix(Int(count)).filter { CGDisplayIsBuiltin($0) == 0 && CGDisplayMirrorsDisplay($0) == kCGNullDirectDisplay }.count
+        // An external display mirroring the built-in one still counts: it's a screen in use.
+        return displays.prefix(Int(count)).filter { CGDisplayIsBuiltin($0) == 0 }.count
     }
 }
 
