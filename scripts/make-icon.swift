@@ -44,17 +44,35 @@ func render(size: Int) -> NSBitmapImageRep {
 
     NSGraphicsContext.saveGraphicsState()
     shape.addClip()
-    NSGradient(colors: [color(0x2B2B33), color(0x121216)])!.draw(in: tile, angle: -90)
-    let center = CGPoint(x: 512, y: 470)
-    NSGradient(colors: [color(0xFF8A3D, 0.42), color(0xFF8A3D, 0.10), color(0xFF8A3D, 0)], atLocations: [0, 0.45, 1], colorSpace: .deviceRGB)!
-        .draw(fromCenter: CGPoint(x: 512, y: 450), radius: 0, toCenter: CGPoint(x: 512, y: 450), radius: 380, options: [])
+    NSGradient(colors: [color(0x2A2B33), color(0x18181D), color(0x0F0F13)], atLocations: [0, 0.55, 1], colorSpace: .deviceRGB)!.draw(in: tile, angle: -90)
+    let center = CGPoint(x: 512, y: 486)
+    NSGradient(colors: [color(0xFF8A3D, 0.36), color(0xFF6A2B, 0.12), color(0xFF6A2B, 0)], atLocations: [0, 0.5, 1], colorSpace: .deviceRGB)!
+        .draw(fromCenter: CGPoint(x: 512, y: 470), radius: 0, toCenter: CGPoint(x: 512, y: 470), radius: 400, options: [])
+    // Glass sheen across the top half.
+    NSGradient(colors: [color(0xFFFFFF, 0.045), color(0xFFFFFF, 0)], atLocations: [0, 1], colorSpace: .deviceRGB)!
+        .draw(in: NSRect(x: tile.minX, y: tile.midY, width: tile.width, height: tile.height / 2), angle: -90)
     NSGraphicsContext.restoreGraphicsState()
+
+    // Thin rim light.
+    let rim = NSBezierPath(roundedRect: tile.insetBy(dx: 1.5, dy: 1.5), xRadius: 184.5, yRadius: 184.5)
+    rim.lineWidth = 3
+    color(0xFFFFFF, 0.09).setStroke()
+    rim.stroke()
 
     let outer = flamePath(scale: 1.08, center: center)
     NSGraphicsContext.saveGraphicsState()
+    let bloom = NSShadow()
+    bloom.shadowColor = color(0xFF7A2F, 0.5)
+    bloom.shadowBlurRadius = 70
+    bloom.shadowOffset = .zero
+    bloom.set()
+    color(0xFF8A3D).setFill()
+    outer.fill()
+    NSGraphicsContext.restoreGraphicsState()
+    NSGraphicsContext.saveGraphicsState()
     outer.addClip()
-    NSGradient(colors: [color(0x2F7BFF), color(0x9ACBFF), color(0xF4F8FF), color(0xFFE2A8), color(0xFFB347), color(0xFF7A2F), color(0xEE4B2B)],
-               atLocations: [0, 0.1, 0.18, 0.27, 0.45, 0.72, 1], colorSpace: .deviceRGB)!
+    NSGradient(colors: [color(0x2F7BFF), color(0x7DB6FF), color(0xD9E9FF), color(0xFFEFD0), color(0xFFB347), color(0xFF7A2F), color(0xEE4B2B)],
+               atLocations: [0, 0.08, 0.17, 0.28, 0.47, 0.73, 1], colorSpace: .deviceRGB)!
         .draw(in: outer.bounds, angle: 90)
     NSGraphicsContext.restoreGraphicsState()
 

@@ -75,6 +75,14 @@ struct MenuView: View {
     }
 
     private var whileMenu: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "hourglass").frame(width: 18).foregroundStyle(.secondary).accessibilityHidden(true)
+            whileMenuButton
+            Spacer()
+        }
+    }
+
+    private var whileMenuButton: some View {
         Menu {
             Section("While an app is open") {
                 ForEach(AppModel.userApps(), id: \.processIdentifier) { app in

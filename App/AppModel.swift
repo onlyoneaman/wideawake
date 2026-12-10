@@ -134,6 +134,19 @@ final class AppModel {
         coordinator.updateOptions(id: primary.id, options: nextOptions)
     }
 
+    @ObservationIgnored private var focusSessionID: UUID?
+
+    /// Called by the Focus filter when a Focus that uses it turns on or off.
+    func setFocusSession(active: Bool, keepScreenOn: Bool) {
+        if let focusSessionID {
+            coordinator.stop(id: focusSessionID)
+            self.focusSessionID = nil
+        }
+        guard active else { return }
+        let request = SessionRequest(end: .client(name: "Focus"), options: SessionOptions(keepDisplayOn: keepScreenOn), source: .shortcut, label: "While Focus is on")
+        focusSessionID = coordinator.start(request).id
+    }
+
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }

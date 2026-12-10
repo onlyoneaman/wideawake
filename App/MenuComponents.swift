@@ -1,3 +1,4 @@
+import AppKit
 import PilotCore
 import SwiftUI
 
@@ -135,9 +136,13 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: icon)
-                .frame(width: 16)
-                .foregroundStyle(.secondary)
+            if let appIcon {
+                Image(nsImage: appIcon).resizable().frame(width: 18, height: 18)
+            } else {
+                Image(systemName: icon)
+                    .frame(width: 18)
+                    .foregroundStyle(.secondary)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(session.summary).lineLimit(1).truncationMode(.middle)
                 TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -155,6 +160,12 @@ struct SessionRow: View {
             .accessibilityLabel("End \(session.summary)")
         }
         .font(.callout)
+    }
+
+    private var appIcon: NSImage? {
+        guard case .app(let bundleID, _) = session.end,
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        return NSWorkspace.shared.icon(forFile: url.path)
     }
 
     private var icon: String {

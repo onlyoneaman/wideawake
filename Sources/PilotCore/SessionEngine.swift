@@ -59,6 +59,15 @@ public struct SessionEngine: Sendable {
         if case .trigger(let ruleID, _) = request.end {
             sessions.removeAll { $0.end.triggerRuleID == ruleID }
         }
+        switch request.end {
+        case .app, .fileActivity:
+            if let index = sessions.firstIndex(where: { $0.end == request.end }) {
+                replaced = sessions.remove(at: index)
+                fileActivity[replaced!.id] = nil
+            }
+        default:
+            break
+        }
         let session = Session(id: id, request: request, startedAt: now)
         sessions.append(session)
         return (session, replaced)

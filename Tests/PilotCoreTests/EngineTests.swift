@@ -29,6 +29,16 @@ let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(engine.sessions.count == 3)
     }
 
+    @Test func sameAppOrFileSessionReplacesTheOldOne() {
+        var engine = SessionEngine()
+        let first = engine.start(SessionRequest(end: .app(bundleID: "com.x", name: "X"), source: .menu), now: t0).session
+        let (second, replaced) = engine.start(SessionRequest(end: .app(bundleID: "com.x", name: "X"), options: .init(keepDisplayOn: true), source: .cli), now: t0)
+        #expect(replaced?.id == first.id)
+        #expect(engine.sessions.map(\.id) == [second.id])
+        engine.start(SessionRequest(end: .app(bundleID: "com.y", name: "Y"), source: .cli), now: t0)
+        #expect(engine.sessions.count == 2)
+    }
+
     @Test func triggerSessionsAreNotPrimaryAndDoNotDuplicate() {
         var engine = SessionEngine()
         let rule = UUID()
