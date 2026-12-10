@@ -1,5 +1,7 @@
 # App Store listing (App Store edition)
 
+**Status:** 1.0.0 (build 1) submitted for review on 2026-12-10. App Store Connect app ID 6845439848, SKU WIDEAWAKE-MAC. Available in every territory except China mainland, which asks for a security assessment and an AI-content declaration; add it later from App Compliance if wanted. App Privacy published as Data Not Collected. Age rating: all none. Signing: Apple Distribution and Mac Installer Distribution certificates (2027-12-10), profile "Wide Awake Mac App Store".
+
 Draft for App Store Connect. The App Store edition has no lid-closed mode and no bundled CLI, so the copy doesn't mention either.
 
 | Field | Value | Length |
