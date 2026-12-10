@@ -2134,6 +2134,66 @@
         }
       }
     },
+    "Made with love in India by Aman": {
+      "comment": "VoiceOver label for the About line that shows a red heart instead of the word love.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Liebe in Indien gemacht von Aman"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho con amor en la India por Aman"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fait avec amour en Inde par Aman"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インドで愛を込めて Aman が制作"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인도에서 Aman이 사랑을 담아 만들었습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito com amor na Índia por Aman"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделано с любовью в Индии. Автор: Aman"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 Aman 在印度用心制作"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 Aman 在印度用心製作"
+          }
+        }
+      }
+    },
     "amankumar.ai": {
       "comment": "Website address, don't translate",
       "extractionState": "manual",

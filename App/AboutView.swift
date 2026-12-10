@@ -25,6 +25,7 @@ struct AboutView: View {
                 .foregroundStyle(.secondary)
 
             Text("Made with \(Text(Image(systemName: "heart.fill")).foregroundStyle(.red)) in India by [Aman](https://amankumar.ai)")
+                .accessibilityLabel(Text("Made with love in India by Aman"))
             HStack(spacing: 16) {
                 Link("amankumar.ai", destination: URL(string: "https://amankumar.ai")!)
                 Link("@onlyoneaman on X", destination: URL(string: "https://x.com/onlyoneaman")!)
