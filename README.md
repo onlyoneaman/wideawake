@@ -49,6 +49,10 @@ wideawake lid install               # direct download: add the lid helper
 
 `run`, `wait` and `watch` keep a connection open to the app for as long as they run. If the command is killed, the connection closes and the session ends; if the app isn't running, the CLI starts it, and if it can't, the CLI holds the Mac awake itself. Shell completions: `wideawake --generate-completion-script zsh`.
 
+## For AI agents
+
+Claude Code, Codex, Cursor and other agents can keep the Mac awake while they work. `wideawake agents` prints a short guide an agent can follow (run long commands with `wideawake run --label "..." -- <command>`, check state with `wideawake status --json`). The same text is in the menu under "Copy Instructions for AI Agents", in Settings › Automation, and at https://builders.tinkererslabs.com/wideawake/llms.txt.
+
 ## Links
 
 ```

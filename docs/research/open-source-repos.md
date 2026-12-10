@@ -1,6 +1,6 @@
 # Open-source keep-awake repos: issues, PRs and implementation lessons for Wide Awake
 
-Research date: 2026-12-10. Read with `gh` (issue and PR lists for 34 repos, then bodies and comments of ~250 top items by reactions×2 + comments), plus READMEs. Only items not already in `research-amphetamine.md` or `research-alternatives.md` are listed as new. Quotes are from text I read; paraphrase is marked as such by not using quotes. Raw dumps: `/private/tmp/claude-501/s/275053373471/scratchpad/oss/` (`ip/` lists, `det/` bodies+comments, `readme/`).
+Research date: 2026-12-10. Read with `gh` (issue and PR lists for 34 repos, then bodies and comments of ~250 top items by reactions×2 + comments), plus READMEs. Only items not already in `amphetamine.md` or `alternatives.md` are listed as new. Quotes are from text I read; paraphrase is marked as such by not using quotes.
 
 Headline: the lid-closed space exploded in 2026 (at least 40 repos found doing `pmset disablesleep`, most created May to Nov 2026). The most-starred new one, **krishhgg/Insomnia (2,244 stars, created 2026-09-14)**, already outranks Amphetamine-Enhancer. The issue trackers of Insomnia, Lidless, keepresso, adrafinil and Sleepless are effectively a free design review of exactly the lid-closed helper Wide Awake plans to build.
 

@@ -394,4 +394,3 @@ The public RSS feed (`itunes.apple.com/us/rss/customerreviews/id=…/json`) retu
 - **Reddit:** curl, Playwright and Claude in Chrome (site blocked) all failed. fetchbean tinyfish read 7 threads, then hit a "Prove your humanity" wall, and I stopped rather than retry. Threads not read in full: MacRest 2.0, the BetterTouchTool lid thread, the Evergreen/Teams post, LidAwake, Lidward.
 - **App Store:** the Mac RSS review feed is empty; the embedded featured reviews are a biased sample, about 10 per app. Rating averages are unavailable.
 - **Not fetched:** the IntelliScape Caffeine page, InsomniaX's current site, the "Sleepless" Raycast extension, Theine's pricing model, Owly IAPs. Antisleep is treated as Sleep Control Centre's former name, based on reviewer wording only.
-- Raw data: `/private/tmp/claude-501/s/275053373471/scratchpad/data/` (kya.json, nosleep.json, kya_detail.txt, nosleep_detail.txt, appstore.txt, kya_src/).
