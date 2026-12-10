@@ -69,6 +69,19 @@ public final class Coordinator {
 
     public var stats: UsageStats
 
+    /// Set from a configuration profile; applied to every session as it starts.
+    public var managedPolicy = ManagedPolicy() {
+        didSet {
+            guard oldValue != managedPolicy else { return }
+            let now = environment.now()
+            for session in engine.sessions {
+                let adjusted = managedPolicy.adjust(session.request, now: now)
+                if adjusted.options != session.options { _ = engine.updateOptions(id: session.id, options: adjusted.options) }
+            }
+            refresh()
+        }
+    }
+
     @ObservationIgnored public var onEvent: ((SessionEvent) -> Void)?
     /// Called after every change to the session list, for persistence.
     @ObservationIgnored public var onSessionsChanged: (([Session]) -> Void)?
@@ -108,7 +121,8 @@ public final class Coordinator {
 
     @discardableResult
     public func start(_ request: SessionRequest) -> Session {
-        let (session, replaced) = engine.start(request, now: environment.now())
+        let now = environment.now()
+        let (session, replaced) = engine.start(managedPolicy.adjust(request, now: now), now: now)
         if let replaced { emit(.ended(.replaced), replaced) }
         emit(.started, session)
         refresh()
@@ -150,7 +164,9 @@ public final class Coordinator {
 
     /// Restores sessions saved before a relaunch. Ones whose condition no longer holds end right away.
     public func restore(_ saved: [Session]) {
-        for session in saved where session.request.source != .trigger {
+        let now = environment.now()
+        for var session in saved where session.request.source != .trigger {
+            session.request = managedPolicy.adjust(session.request, now: now)
             engine.restore(session)
         }
         refresh()
@@ -158,6 +174,9 @@ public final class Coordinator {
 
     @discardableResult
     public func updateOptions(id: UUID, options: SessionOptions) -> Session? {
+        var options = options
+        if !managedPolicy.allowLidClosedMode { options.lidClosed = false }
+        if !managedPolicy.allowKeepScreenOn { options.keepDisplayOn = false }
         let session = engine.updateOptions(id: id, options: options)
         refresh()
         return session
@@ -165,7 +184,9 @@ public final class Coordinator {
 
     @discardableResult
     public func extendPrimary(by seconds: TimeInterval) -> Session? {
-        let extended = engine.extendPrimary(by: seconds, now: environment.now())
+        let now = environment.now()
+        let allowed = primary?.end.deadline.map { managedPolicy.allowedExtension(seconds, deadline: $0, now: now) } ?? seconds
+        let extended = engine.extendPrimary(by: allowed, now: now)
         refresh()
         return extended
     }
@@ -252,7 +273,7 @@ public final class Coordinator {
         }
         for rule in decision.start {
             let request = SessionRequest(end: .trigger(ruleID: rule.id, name: rule.name), options: rule.options, source: .trigger)
-            let (session, _) = engine.start(request, now: now)
+            let (session, _) = engine.start(managedPolicy.adjust(request, now: now), now: now)
             emit(.started, session)
         }
 

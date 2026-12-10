@@ -30,6 +30,7 @@ final class AppModel {
     /// Opens a window or the menu; set by the app delegate.
     @ObservationIgnored var openUI: (UITarget) -> Void = { _ in }
     @ObservationIgnored private let notifier = Notifier()
+    @ObservationIgnored private var policyObserver: NSObjectProtocol?
     @ObservationIgnored private let hotKey = HotKey()
     @ObservationIgnored private let events = SystemEvents()
     @ObservationIgnored private var controlServer: ControlServer?
@@ -65,6 +66,7 @@ final class AppModel {
                                   safety: settings.safety, rules: settings.triggers)
         coordinator.displaySleepsWhenLocked = settings.lockBehavior == .letScreenSleep
         if let stats = SettingsStore.loadStats() { coordinator.stats = stats }
+        coordinator.managedPolicy = ManagedPolicy.load(from: .standard)
     }
 
     func start() {
@@ -95,6 +97,13 @@ final class AppModel {
             SettingsStore.saveStats(self.coordinator.stats)
         }
         events.start()
+        policyObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let policy = ManagedPolicy.load(from: .standard)
+                if policy != self.coordinator.managedPolicy { self.coordinator.managedPolicy = policy }
+            }
+        }
 
         registerHotKey()
         startControlServer()

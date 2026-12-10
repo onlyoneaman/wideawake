@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadType</key>
+			<string>ai.amankumar.wideawake</string>
+			<key>PayloadIdentifier</key>
+			<string>ai.amankumar.wideawake.managed.settings</string>
+			<key>PayloadUUID</key>
+			<string>6B0E7E2C-5A43-4E0B-9D7B-2C1F3A4E5D61</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>MaxSessionMinutes</key>
+			<integer>240</integer>
+			<key>AllowLidClosedMode</key>
+			<false/>
+			<key>AllowKeepScreenOn</key>
+			<false/>
+		</dict>
+	</array>
+	<key>PayloadDisplayName</key>
+	<string>Wide Awake limits</string>
+	<key>PayloadIdentifier</key>
+	<string>ai.amankumar.wideawake.managed</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>0F4C2B8A-1D3E-4F5A-8B6C-7D8E9F0A1B2C</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

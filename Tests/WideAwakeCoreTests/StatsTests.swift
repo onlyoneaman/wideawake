@@ -33,3 +33,41 @@ import Testing
         #expect(h.coordinator.stats.since == h.now)
     }
 }
+
+@Suite struct ManagedPolicyTests {
+    @Test func capsTimedAndIndefiniteButNotConditionalSessions() {
+        let policy = ManagedPolicy(maxSessionMinutes: 60, allowLidClosedMode: false, allowKeepScreenOn: false)
+        let options = SessionOptions(keepDisplayOn: true, lidClosed: true)
+        let indefinite = policy.adjust(SessionRequest(end: .indefinite, options: options, source: .cli), now: t0)
+        #expect(indefinite.end == .until(t0.addingTimeInterval(3600)))
+        #expect(indefinite.options == SessionOptions(keepDisplayOn: false, lidClosed: false))
+        let long = policy.adjust(SessionRequest(end: .until(t0.addingTimeInterval(7200)), source: .cli), now: t0)
+        #expect(long.end == .until(t0.addingTimeInterval(3600)))
+        let short = policy.adjust(SessionRequest(end: .until(t0.addingTimeInterval(600)), source: .cli), now: t0)
+        #expect(short.end == .until(t0.addingTimeInterval(600)))
+        let app = policy.adjust(SessionRequest(end: .app(bundleID: "a", name: "A"), source: .cli), now: t0)
+        #expect(app.end == .app(bundleID: "a", name: "A"))
+        #expect(policy.allowedExtension(3600, deadline: t0.addingTimeInterval(1800), now: t0) == 1800)
+        #expect(ManagedPolicy().allowedExtension(3600, deadline: t0, now: t0) == 3600)
+    }
+
+    @Test func readsOnlyForcedValues() {
+        let defaults = UserDefaults(suiteName: "wideawake.tests.\(UUID().uuidString)")!
+        defaults.set(30, forKey: "MaxSessionMinutes")
+        defaults.set(false, forKey: "AllowLidClosedMode")
+        #expect(ManagedPolicy.load(from: defaults).isEmpty)
+    }
+}
+
+@MainActor
+@Suite struct CoordinatorPolicyTests {
+    @Test func policyAppliesToStartsAndRunningSessions() {
+        let h = Harness()
+        let running = h.coordinator.start(SessionRequest(end: .indefinite, options: .init(keepDisplayOn: true), source: .menu))
+        h.coordinator.managedPolicy = ManagedPolicy(allowKeepScreenOn: false)
+        #expect(h.coordinator.sessions.first { $0.id == running.id }?.options.keepDisplayOn == false)
+        h.coordinator.managedPolicy = ManagedPolicy(maxSessionMinutes: 30)
+        let capped = h.coordinator.start(SessionRequest(end: .indefinite, source: .cli))
+        #expect(capped.end == .until(t0.addingTimeInterval(1800)))
+    }
+}

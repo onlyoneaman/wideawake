@@ -53,6 +53,12 @@ struct GeneralSettings: View {
 
     var body: some View {
         Form {
+            if !model.coordinator.managedPolicy.isEmpty {
+                Section {
+                    Label(managedNote, systemImage: "building.2")
+                        .font(.callout)
+                }
+            }
             Section {
                 Toggle("Open at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                 Picker("Clicking the menu bar icon", selection: setting(model, \.clickBehavior)) {
@@ -96,6 +102,15 @@ struct GeneralSettings: View {
         }
         .formStyle(.grouped)
         .onDisappear(perform: stopRecording)
+    }
+
+    private var managedNote: String {
+        let policy = model.coordinator.managedPolicy
+        var parts: [String] = []
+        if let minutes = policy.maxSessionMinutes { parts.append("sessions last at most \(RemainingFormatter.string(for: TimeInterval(minutes * 60)))") }
+        if !policy.allowLidClosedMode { parts.append("lid-closed mode is off") }
+        if !policy.allowKeepScreenOn { parts.append("the screen can't be kept on") }
+        return "Your organization manages some settings: " + parts.joined(separator: ", ") + "."
     }
 
     private func startRecording() {

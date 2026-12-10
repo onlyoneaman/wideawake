@@ -62,9 +62,11 @@ struct TilesRow: View {
                 ToggleTile(title: "Keep Awake", state: awakeState(at: context.date), symbol: coordinator.isAwake ? "eye.fill" : "eye.half.closed",
                            isOn: coordinator.isAwake, shortcut: model.settings.hotKey?.display, action: model.toggleMain)
             }
-            ToggleTile(title: "Screen On", state: model.nextOptions.keepDisplayOn ? "On" : "Off", symbol: "display",
-                       isOn: model.nextOptions.keepDisplayOn) { model.setKeepDisplayOn(!model.nextOptions.keepDisplayOn) }
-            if let helper = model.lidHelper {
+            if coordinator.managedPolicy.allowKeepScreenOn {
+                ToggleTile(title: "Screen On", state: model.nextOptions.keepDisplayOn ? "On" : "Off", symbol: "display",
+                           isOn: model.nextOptions.keepDisplayOn) { model.setKeepDisplayOn(!model.nextOptions.keepDisplayOn) }
+            }
+            if let helper = model.lidHelper, coordinator.managedPolicy.allowLidClosedMode {
                 ToggleTile(title: "Lid Closed", state: lidState(helper), symbol: "laptopcomputer",
                            isOn: model.nextOptions.lidClosed && helper.availability == .ready) {
                     if helper.availability == .ready {
