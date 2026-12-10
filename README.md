@@ -58,6 +58,7 @@ Claude Code, Codex, Cursor and other agents can keep the Mac awake while they wo
 ```
 wideawake://on?duration=90m&display=1&label=Render
 wideawake://on?until=18:30
+wideawake://on?app=com.apple.dt.Xcode   (while an app is open)
 wideawake://toggle
 wideawake://extend?duration=15m
 wideawake://off            wideawake://off?all=1

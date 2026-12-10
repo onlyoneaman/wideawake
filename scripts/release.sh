@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Builds a release of either edition.
 #   scripts/release.sh direct     Developer ID signed, notarized, stapled DMG in build/release/
-#   scripts/release.sh appstore   App Store package uploaded to App Store Connect
+#   scripts/release.sh appstore   signed App Store .pkg in build/release/, ready for `asc builds upload`
 # Needs an "Apple Distribution" (appstore) or "Developer ID Application" (direct) certificate for
 # DEVELOPMENT_TEAM in Config/Local.xcconfig. Direct also needs a notarytool keychain profile:
 #   xcrun notarytool store-credentials wideawake-notary --apple-id <id> --team-id <team>
@@ -23,23 +23,38 @@ case "$EDITION" in
 esac
 security find-identity -v -p codesigning | grep -q "$NEEDS" || { echo "No \"$NEEDS\" certificate in the keychain."; exit 1; }
 
-xcodebuild -project WideAwake.xcodeproj -scheme "$SCHEME" -configuration Release \
-  -archivePath "$OUT/$SCHEME.xcarchive" archive \
-  CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="$NEEDS" -allowProvisioningUpdates
-
-cat > "$OUT/ExportOptions.plist" <<PLIST
+if [[ $EDITION == appstore ]]; then
+  # Signing comes from project.yml (Release): Apple Distribution + the "Wide Awake Mac App Store" profile.
+  xcodebuild -project WideAwake.xcodeproj -scheme "$SCHEME" -configuration Release -archivePath "$OUT/$SCHEME.xcarchive" archive
+  cat > "$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>method</key><string>$METHOD</string>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>export</string>
   <key>teamID</key><string>$TEAM</string>
-  <key>signingStyle</key><string>automatic</string>
-  $([[ $EDITION == appstore ]] && echo '<key>destination</key><string>upload</string>')
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>installerSigningCertificate</key><string>3rd Party Mac Developer Installer</string>
+  <key>provisioningProfiles</key><dict><key>ai.amankumar.wideawake</key><string>Wide Awake Mac App Store</string></dict>
 </dict></plist>
 PLIST
+else
+  xcodebuild -project WideAwake.xcodeproj -scheme "$SCHEME" -configuration Release \
+    -archivePath "$OUT/$SCHEME.xcarchive" archive \
+    CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="$NEEDS" -allowProvisioningUpdates
+  cat > "$OUT/ExportOptions.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>developer-id</string>
+  <key>teamID</key><string>$TEAM</string>
+  <key>signingStyle</key><string>automatic</string>
+</dict></plist>
+PLIST
+fi
 
-xcodebuild -exportArchive -archivePath "$OUT/$SCHEME.xcarchive" -exportPath "$OUT" \
-  -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates
+xcodebuild -exportArchive -archivePath "$OUT/$SCHEME.xcarchive" -exportPath "$OUT" -exportOptionsPlist "$OUT/ExportOptions.plist"
 
 if [[ $EDITION == direct ]]; then
   APP="$OUT/Wide Awake.app"
@@ -53,5 +68,8 @@ if [[ $EDITION == direct ]]; then
   spctl --assess --type open --context context:primary-signature -v "$DMG"
   echo "Ready: $DMG"
 else
-  echo "Uploaded to App Store Connect. Finish the version in App Store Connect."
+  PKG=$(ls "$OUT"/*.pkg)
+  pkgutil --check-signature "$PKG" | head -3
+  echo "Ready to upload: $PKG"
+  echo "  asc builds upload --app <APP_ID> --pkg \"$PKG\" --version <version> --build-number <build>"
 fi

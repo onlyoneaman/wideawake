@@ -173,6 +173,15 @@ final class AppModel {
         do {
             var request = try URLCommand.parse(url)
             if !settings.allowLinksToCloseLid { request = request.withoutLidClosed() }
+            if case .start(var session) = request, case .app(let bundleID, let name) = session.end, name == bundleID {
+                guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+                    log.notice("Link names an app that isn't installed: \(bundleID, privacy: .public)")
+                    return
+                }
+                let display = FileManager.default.displayName(atPath: appURL.path).replacingOccurrences(of: ".app", with: "")
+                session.end = .app(bundleID: bundleID, name: display)
+                request = .start(session)
+            }
             let response = handleControl(request)
             if let error = response.error { log.notice("URL command refused: \(error, privacy: .public)") }
         } catch {

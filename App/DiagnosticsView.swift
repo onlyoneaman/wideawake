@@ -36,8 +36,7 @@ struct DiagnosticsView: View {
                     }
                 }
             }
-            Text("Closing the lid still puts the Mac to sleep, unless lid-closed mode is on or it's connected to power and an external display.")
-                .font(.caption).foregroundStyle(.secondary)
+            Text(Self.lidNote).font(.caption).foregroundStyle(.secondary)
         }
         .padding(20)
         .frame(minWidth: 620, minHeight: 360)
@@ -48,6 +47,12 @@ struct DiagnosticsView: View {
             }
         }
     }
+
+    #if APP_STORE
+    static let lidNote = "Closing the lid still puts the Mac to sleep, unless it's connected to power and an external display."
+    #else
+    static let lidNote = "Closing the lid still puts the Mac to sleep, unless lid-closed mode is on or it's connected to power and an external display."
+    #endif
 
     @ViewBuilder private var summary: some View {
         if report.sleepDisabled {

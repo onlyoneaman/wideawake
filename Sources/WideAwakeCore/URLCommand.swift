@@ -31,7 +31,7 @@ extension ControlRequest {
     }
 }
 
-/// `wideawake://on?duration=2h&display=1&lid=1&label=Render`, `wideawake://on?until=18:30`,
+/// `wideawake://on?duration=2h&display=1&lid=1&label=Render`, `wideawake://on?until=18:30`, `wideawake://on?app=com.apple.dt.Xcode`,
 /// `wideawake://off`, `wideawake://off?all=1`, `wideawake://toggle?duration=1h`, `wideawake://extend?duration=15m`.
 public enum URLCommand {
     public static func parse(_ url: URL, now: Date = Date()) throws -> ControlRequest {
@@ -54,6 +54,10 @@ public enum URLCommand {
         func request() throws -> SessionRequest {
             let options = SessionOptions(keepDisplayOn: try flag("display"), lidClosed: try flag("lid"))
             let label = query["label"].flatMap { $0.isEmpty ? nil : $0 }
+            if let app = query["app"] {
+                guard !app.isEmpty else { throw URLCommandError.badValue("app", app) }
+                return SessionRequest(end: .app(bundleID: app, name: query["name"] ?? app), options: options, source: .url, label: label)
+            }
             if let until = query["until"] {
                 guard let date = TimeOfDayParser.nextOccurrence(of: until, after: now) else { throw URLCommandError.badValue("until", until) }
                 return SessionRequest(end: .until(date), options: options, source: .url, label: label)

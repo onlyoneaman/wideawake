@@ -69,6 +69,11 @@ targets:
         SWIFT_INCLUDE_PATHS: $(inherited) $(BUILD_DIR)/$(CONFIGURATION)
         LIBRARY_SEARCH_PATHS: $(inherited) $(BUILD_DIR)/$(CONFIGURATION)
         FRAMEWORK_SEARCH_PATHS: $(inherited) $(BUILD_DIR)/$(CONFIGURATION)
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: Wide Awake Mac App Store
   WideAwakeHelper:
     type: tool
     platform: macOS

@@ -100,6 +100,9 @@ import Testing
         #expect(timed.label == "Render")
         #expect(timed.source == .url)
 
+        guard case .start(let app) = try parse("wideawake://on?app=com.apple.dt.Xcode") else { Issue.record("not start"); return }
+        #expect(app.end == .app(bundleID: "com.apple.dt.Xcode", name: "com.apple.dt.Xcode"))
+
         guard case .start(let forever) = try parse("wideawake://start") else { Issue.record("not start"); return }
         #expect(forever.end == .indefinite)
         #expect(forever.options == SessionOptions())

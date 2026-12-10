@@ -86,7 +86,6 @@ struct SessionRow: View {
             parts.append("since \(session.startedAt.formatted(date: .omitted, time: .shortened))")
         }
         if session.request.source == .cli { parts.append("from Terminal") }
-        if session.request.source == .trigger { parts.append("trigger") }
         return parts.joined(separator: " · ")
     }
 }
