@@ -12,6 +12,7 @@ public enum ControlRequest: Codable, Sendable {
     case toggle(SessionRequest)
     case extend(seconds: TimeInterval)
     case status
+    case resetStats
     case getSettings
     case setSettings(AppSettings)
     case setLaunchAtLogin(Bool)
@@ -56,8 +57,10 @@ public struct ControlStatus: Codable, Sendable {
     public var power: PowerSnapshot
     public var thermal: ThermalLevel
     public var appVersion: String
+    public var stats: UsageStats?
 
-    public init(sessions: [Session], policy: EffectivePolicy, lid: LidState, power: PowerSnapshot, thermal: ThermalLevel, appVersion: String) {
+    public init(sessions: [Session], policy: EffectivePolicy, lid: LidState, power: PowerSnapshot, thermal: ThermalLevel, appVersion: String, stats: UsageStats? = nil) {
+        self.stats = stats
         self.sessions = sessions
         self.policy = policy
         self.lid = lid

@@ -58,11 +58,13 @@ final class AppModel {
                 TriggerContext(now: now, runningBundleIDs: AppModel.runningBundleIDs(), power: power,
                                externalDisplayCount: DisplayReader.externalDisplayCount(),
                                mountedVolumeNames: VolumeReader.mountedVolumeNames())
-            }
+            },
+            lidClosed: { PowerRegistry.lidClosed == true }
         )
         coordinator = Coordinator(environment: environment, assertions: PowerAssertions(), lid: lidHelper,
                                   safety: settings.safety, rules: settings.triggers)
         coordinator.displaySleepsWhenLocked = settings.lockBehavior == .letScreenSleep
+        if let stats = SettingsStore.loadStats() { coordinator.stats = stats }
     }
 
     func start() {
@@ -71,7 +73,10 @@ final class AppModel {
             if event.kind == .lidReleased { self.sleepIfLidIsClosed() }
             if self.settings.notifyWhenSessionsEndOnTheirOwn { self.notifier.handle(event) }
         }
-        coordinator.onSessionsChanged = { sessions in SettingsStore.saveSessions(sessions) }
+        coordinator.onSessionsChanged = { [weak self] sessions in
+            SettingsStore.saveSessions(sessions)
+            if let self { SettingsStore.saveStats(self.coordinator.stats) }
+        }
         if lidHelper == nil { nextOptions.lidClosed = false }
 
         if settings.restoreSessions {
@@ -84,7 +89,11 @@ final class AppModel {
         events.onChange = { [weak self] in self?.coordinator.refresh() }
         events.onLockChange = { [weak self] locked in self?.screenLockChanged(locked) }
         events.onLidChange = { [weak self] closed in self?.lidChanged(closed: closed) }
-        events.onPowerOff = { [weak self] in self?.keepSavedSessionsOnQuit = true }
+        events.onPowerOff = { [weak self] in
+            guard let self else { return }
+            self.keepSavedSessionsOnQuit = true
+            SettingsStore.saveStats(self.coordinator.stats)
+        }
         events.start()
 
         registerHotKey()
@@ -162,6 +171,7 @@ final class AppModel {
     }
 
     func prepareForTermination() async {
+        SettingsStore.saveStats(coordinator.stats)
         if !keepSavedSessionsOnQuit { SettingsStore.saveSessions([]) }
         controlServer?.stop()
         await coordinator.shutdown()

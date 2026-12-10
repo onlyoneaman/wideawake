@@ -23,8 +23,11 @@ public struct CoordinatorEnvironment {
     public var thermal: () -> ThermalLevel
     public var probe: SystemProbe
     public var triggerContext: (Date, PowerSnapshot) -> TriggerContext
+    public var lidClosed: () -> Bool
 
-    public init(now: @escaping () -> Date, power: @escaping () -> PowerSnapshot, thermal: @escaping () -> ThermalLevel, probe: SystemProbe, triggerContext: @escaping (Date, PowerSnapshot) -> TriggerContext) {
+    public init(now: @escaping () -> Date, power: @escaping () -> PowerSnapshot, thermal: @escaping () -> ThermalLevel, probe: SystemProbe,
+                triggerContext: @escaping (Date, PowerSnapshot) -> TriggerContext, lidClosed: @escaping () -> Bool = { false }) {
+        self.lidClosed = lidClosed
         self.now = now
         self.power = power
         self.thermal = thermal
@@ -64,6 +67,8 @@ public final class Coordinator {
         didSet { if oldValue != screenLocked { refresh() } }
     }
 
+    public var stats: UsageStats
+
     @ObservationIgnored public var onEvent: ((SessionEvent) -> Void)?
     /// Called after every change to the session list, for persistence.
     @ObservationIgnored public var onSessionsChanged: (([Session]) -> Void)?
@@ -81,6 +86,7 @@ public final class Coordinator {
     @ObservationIgnored private var lidEnableFailed = false
     @ObservationIgnored private var lastLidPause: SafetyReason?
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var lastTick: Date?
 
     public init(environment: CoordinatorEnvironment, assertions: PowerApplying, lid: LidControlling?, safety: SafetySettings = .default, rules: [TriggerRule] = [], pollInterval: TimeInterval = 10, idlePollInterval: TimeInterval = 30) {
         self.environment = environment
@@ -92,6 +98,7 @@ public final class Coordinator {
         self.idlePollInterval = idlePollInterval
         self.power = environment.power()
         self.thermal = environment.thermal()
+        self.stats = UsageStats(since: environment.now())
     }
 
     public var isAwake: Bool { !sessions.isEmpty }
@@ -172,7 +179,7 @@ public final class Coordinator {
     }
 
     public func status(appVersion: String) -> ControlStatus {
-        ControlStatus(sessions: sessions, policy: policy, lid: lidState, power: power, thermal: thermal, appVersion: appVersion)
+        ControlStatus(sessions: sessions, policy: policy, lid: lidState, power: power, thermal: thermal, appVersion: appVersion, stats: stats)
     }
 
     /// The single entry point for the CLI socket, URL scheme and Shortcuts.
@@ -209,6 +216,8 @@ public final class Coordinator {
             response.session = extendPrimary(by: seconds)
         case .status:
             break
+        case .resetStats:
+            stats = UsageStats(since: environment.now())
         case .getSettings, .setSettings, .setLaunchAtLogin, .open, .lidHelper:
             response.error = "This request is handled by the app, not the session coordinator."
         }
@@ -221,6 +230,11 @@ public final class Coordinator {
     /// Re-reads the system, ends finished sessions, runs triggers and safety rules, then applies the result.
     public func refresh() {
         let now = environment.now()
+        if let lastTick {
+            stats.tick(elapsed: now.timeIntervalSince(lastTick), awake: policy.preventSleep,
+                       lidClosed: lidState == .active && environment.lidClosed())
+        }
+        lastTick = now
         power = environment.power()
         thermal = environment.thermal()
 
@@ -370,6 +384,9 @@ public final class Coordinator {
     }
 
     private func emit(_ kind: SessionEvent.Kind, _ session: Session?) {
+        if case .ended = kind, let session {
+            stats.sessionEnded(lasting: environment.now().timeIntervalSince(session.startedAt))
+        }
         onEvent?(SessionEvent(kind: kind, session: session))
     }
 }

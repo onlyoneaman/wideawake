@@ -38,6 +38,10 @@ struct AboutView: View {
 
             Divider().frame(width: 320)
 
+            StatsSummary(model: model)
+
+            Divider().frame(width: 320)
+
             HStack(spacing: 16) {
                 Link("Website", destination: URL(string: "https://builders.tinkererslabs.com/wideawake/")!)
                 Link("Support", destination: URL(string: "https://builders.tinkererslabs.com/wideawake/support/")!)

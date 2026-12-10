@@ -5,6 +5,18 @@ import WideAwakeCore
 enum SettingsStore {
     private static let settingsKey = "settings.v1"
     private static let sessionsKey = "sessions.v1"
+    private static let statsKey = "stats.v1"
+
+    static func loadStats() -> UsageStats? {
+        guard let data = UserDefaults.standard.data(forKey: statsKey) else { return nil }
+        return try? JSONDecoder().decode(UsageStats.self, from: data)
+    }
+
+    static func saveStats(_ stats: UsageStats) {
+        if let data = try? JSONEncoder().encode(stats) {
+            UserDefaults.standard.set(data, forKey: statsKey)
+        }
+    }
 
     static func load() -> AppSettings {
         guard let data = UserDefaults.standard.data(forKey: settingsKey),

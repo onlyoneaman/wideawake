@@ -23,7 +23,7 @@ struct WideAwakeCLI: ParsableCommand {
         subcommands: [
             On.self, Off.self, Toggle.self, Extend.self, Status.self,
             Run.self, Wait.self, WhileApp.self, Watch.self,
-            Triggers.self, SettingsCommand.self, Open.self, Lid.self, Why.self, Agents.self, MCP.self, Version.self,
+            Triggers.self, SettingsCommand.self, Open.self, Lid.self, Why.self, Stats.self, Agents.self, MCP.self, Version.self,
         ],
         defaultSubcommand: Status.self
     )
