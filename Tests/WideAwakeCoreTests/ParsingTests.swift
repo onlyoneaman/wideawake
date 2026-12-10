@@ -122,6 +122,10 @@ import Testing
         #expect(throws: URLCommandError.badValue("duration", "soon")) { try parse("wideawake://on?duration=soon") }
         #expect(throws: URLCommandError.badValue("display", "maybe")) { try parse("wideawake://on?display=maybe") }
         #expect(throws: URLCommandError.badValue("id", "x")) { try parse("wideawake://off?id=x") }
+        #expect(throws: URLCommandError.badValue("app", "x y")) { try parse("wideawake://on?app=x%20y") }
+        #expect(throws: URLCommandError.badValue("app", "nodots")) { try parse("wideawake://on?app=nodots") }
+        guard case .start(let spoof) = try parse("wideawake://on?app=com.apple.dt.Xcode&name=Bank") else { Issue.record("not start"); return }
+        #expect(spoof.end == .app(bundleID: "com.apple.dt.Xcode", name: "com.apple.dt.Xcode"), "a name from the link is ignored")
     }
 }
 

@@ -173,7 +173,7 @@ final class AppModel {
         do {
             var request = try URLCommand.parse(url)
             if !settings.allowLinksToCloseLid { request = request.withoutLidClosed() }
-            if case .start(var session) = request, case .app(let bundleID, let name) = session.end, name == bundleID {
+            if case .start(var session) = request, case .app(let bundleID, _) = session.end {
                 guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
                     log.notice("Link names an app that isn't installed: \(bundleID, privacy: .public)")
                     return

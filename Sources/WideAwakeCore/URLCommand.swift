@@ -55,8 +55,12 @@ public enum URLCommand {
             let options = SessionOptions(keepDisplayOn: try flag("display"), lidClosed: try flag("lid"))
             let label = query["label"].flatMap { $0.isEmpty ? nil : $0 }
             if let app = query["app"] {
-                guard !app.isEmpty else { throw URLCommandError.badValue("app", app) }
-                return SessionRequest(end: .app(bundleID: app, name: query["name"] ?? app), options: options, source: .url, label: label)
+                let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-"))
+                guard !app.isEmpty, app.count <= 255, app.contains("."), app.unicodeScalars.allSatisfy(allowed.contains) else {
+                    throw URLCommandError.badValue("app", app)
+                }
+                // The display name is filled in from the installed app, never from the link.
+                return SessionRequest(end: .app(bundleID: app, name: app), options: options, source: .url, label: label)
             }
             if let until = query["until"] {
                 guard let date = TimeOfDayParser.nextOccurrence(of: until, after: now) else { throw URLCommandError.badValue("until", until) }
