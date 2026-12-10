@@ -116,7 +116,7 @@ import Testing
         guard case .toggle = try parse("WIDEAWAKE://Toggle") else { Issue.record("toggle"); return }
     }
 
-    @Test func errors() {
+    @Test func errors() throws {
         #expect(throws: URLCommandError.wrongScheme) { try parse("https://on") }
         #expect(throws: URLCommandError.unknownAction("explode")) { try parse("wideawake://explode") }
         #expect(throws: URLCommandError.badValue("duration", "soon")) { try parse("wideawake://on?duration=soon") }
