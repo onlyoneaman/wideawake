@@ -7,6 +7,8 @@ public struct SessionEvent: Equatable, Sendable {
         case ended(EndReason)
         case lidPaused(SafetyReason)
         case lidResumed
+        /// Lid-closed mode was switched off. If the lid is shut, the Mac should now sleep.
+        case lidReleased
         case lidFailed(String)
     }
 
@@ -207,6 +209,8 @@ public final class Coordinator {
             response.session = extendPrimary(by: seconds)
         case .status:
             break
+        case .getSettings, .setSettings, .setLaunchAtLogin, .open, .lidHelper:
+            response.error = "This request is handled by the app, not the session coordinator."
         }
         response.status = status(appVersion: appVersion)
         return response
@@ -305,7 +309,9 @@ public final class Coordinator {
                     if wanted { self.lidEnableFailed = true }
                     self.emit(.lidFailed(error), nil)
                 } else {
+                    let released = self.lidApplied && !wanted
                     self.lidApplied = wanted
+                    if released { self.emit(.lidReleased, nil) }
                 }
                 self.refresh()
             }
@@ -347,7 +353,7 @@ public final class Coordinator {
     private func schedule(now: Date) {
         timer?.invalidate()
         var next: Date?
-        if let deadline = engine.nextDeadline { next = deadline }
+        if let deadline = [engine.nextDeadline, triggers.nextGraceDeadline].compactMap({ $0 }).min() { next = deadline }
         if !sessions.isEmpty || engine.needsPolling {
             next = min(next ?? .distantFuture, now.addingTimeInterval(pollInterval))
         } else if triggers.rules.contains(where: \.enabled) {

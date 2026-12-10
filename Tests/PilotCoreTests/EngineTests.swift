@@ -176,7 +176,7 @@ let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
     @Test func manualStopSuppressesUntilRuleStopsMatching() {
         let rule = TriggerRule(name: "X open", conditions: [.appRunning(bundleID: "com.x", name: "X")])
-        var engine = TriggerEngine(rules: [rule])
+        var engine = TriggerEngine(rules: [rule], grace: 0)
         let open = context(at: monday(12), apps: ["com.x"])
         let closed = context(at: monday(12))
 
@@ -189,9 +189,35 @@ let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(engine.decide(context: closed, activeRuleIDs: [rule.id]).stop == [rule.id])
     }
 
+    @Test func briefDropoutsDoNotStopSessions() {
+        let rule = TriggerRule(name: "Plugged in", conditions: [.onPower])
+        var engine = TriggerEngine(rules: [rule], grace: 10)
+        let battery = PowerSnapshot(hasBattery: true, batteryPercent: 80, onExternalPower: false, isCharging: false)
+        let unplugged = { (seconds: Double) in self.context(at: self.monday(12).addingTimeInterval(seconds), power: battery) }
+
+        #expect(engine.decide(context: unplugged(0), activeRuleIDs: [rule.id]).stop.isEmpty)
+        #expect(engine.nextGraceDeadline == monday(12).addingTimeInterval(10))
+        #expect(engine.decide(context: context(at: monday(12).addingTimeInterval(3)), activeRuleIDs: [rule.id]) == TriggerDecision())
+        #expect(engine.nextGraceDeadline == nil, "power came back, so the clock resets")
+        #expect(engine.decide(context: unplugged(4), activeRuleIDs: [rule.id]).stop.isEmpty)
+        #expect(engine.decide(context: unplugged(13), activeRuleIDs: [rule.id]).stop.isEmpty)
+        #expect(engine.decide(context: unplugged(14), activeRuleIDs: [rule.id]).stop == [rule.id])
+    }
+
     @Test func deletedRuleSessionsStop() {
         var engine = TriggerEngine(rules: [])
         let orphan = UUID()
         #expect(engine.decide(context: context(at: monday(12)), activeRuleIDs: [orphan]).stop == [orphan])
+    }
+}
+
+@Suite struct ScheduleParserTests {
+    @Test func parses() {
+        #expect(ScheduleParser.parse("weekdays 9:00-18:00") == .schedule(weekdays: [2, 3, 4, 5, 6], startMinute: 540, endMinute: 1080))
+        #expect(ScheduleParser.parse("every day 22:00-6") == .schedule(weekdays: Set(1...7), startMinute: 1320, endMinute: 360))
+        #expect(ScheduleParser.parse("mon,wed,friday 8:30-12:00") == .schedule(weekdays: [2, 4, 6], startMinute: 510, endMinute: 720))
+        #expect(ScheduleParser.parse("someday 9-5") == nil)
+        #expect(ScheduleParser.parse("weekdays 9:00") == nil)
+        #expect(ScheduleParser.parse("weekdays 25:00-26:00") == nil)
     }
 }

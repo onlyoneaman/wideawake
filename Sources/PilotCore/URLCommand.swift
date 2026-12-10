@@ -14,6 +14,23 @@ public enum URLCommandError: Error, Equatable, CustomStringConvertible {
     }
 }
 
+extension ControlRequest {
+    /// The same request with lid-closed mode switched off.
+    public func withoutLidClosed() -> ControlRequest {
+        func strip(_ request: SessionRequest) -> SessionRequest {
+            var copy = request
+            copy.options.lidClosed = false
+            return copy
+        }
+        switch self {
+        case .start(let request): return .start(strip(request))
+        case .hold(let request): return .hold(strip(request))
+        case .toggle(let request): return .toggle(strip(request))
+        default: return self
+        }
+    }
+}
+
 /// `pilotlight://on?duration=2h&display=1&lid=1&label=Render`, `pilotlight://on?until=18:30`,
 /// `pilotlight://off`, `pilotlight://off?all=1`, `pilotlight://toggle?duration=1h`, `pilotlight://extend?duration=15m`.
 public enum URLCommand {

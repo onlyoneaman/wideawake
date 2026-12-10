@@ -27,6 +27,8 @@ final class AppModel {
     private(set) var nextOptions: SessionOptions
     private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
+    /// Opens a window or the menu; set by the app delegate.
+    @ObservationIgnored var openUI: (UITarget) -> Void = { _ in }
     @ObservationIgnored private let notifier = Notifier()
     @ObservationIgnored private let hotKey = HotKey()
     @ObservationIgnored private let events = SystemEvents()
@@ -65,8 +67,9 @@ final class AppModel {
 
     func start() {
         coordinator.onEvent = { [weak self] event in
-            guard let self, self.settings.notifyWhenSessionsEndOnTheirOwn else { return }
-            self.notifier.handle(event)
+            guard let self else { return }
+            if event.kind == .lidReleased { self.sleepIfLidIsClosed() }
+            if self.settings.notifyWhenSessionsEndOnTheirOwn { self.notifier.handle(event) }
         }
         coordinator.onSessionsChanged = { sessions in SettingsStore.saveSessions(sessions) }
         if lidHelper == nil { nextOptions.lidClosed = false }
@@ -155,8 +158,9 @@ final class AppModel {
 
     func handle(url: URL) {
         do {
-            let request = try URLCommand.parse(url)
-            let response = coordinator.handle(request, appVersion: appVersion)
+            var request = try URLCommand.parse(url)
+            if !settings.allowLinksToCloseLid { request = request.withoutLidClosed() }
+            let response = handleControl(request)
             if let error = response.error { log.notice("URL command refused: \(error, privacy: .public)") }
         } catch {
             log.error("Bad URL \(url.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)")
@@ -167,7 +171,7 @@ final class AppModel {
         let server = ControlServer(handler: { request in
             await MainActor.run {
                 guard let model = AppModel.shared else { return .failure("Pilot Light is starting up.") }
-                return model.coordinator.handle(request, appVersion: model.appVersion)
+                return model.handleControl(request)
             }
         }, holdEnded: { id in
             Task { @MainActor in AppModel.shared?.coordinator.end(id: id, reason: .clientDisconnected) }
@@ -178,6 +182,52 @@ final class AppModel {
         } catch {
             log.error("Control socket failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    static var edition: String {
+        #if APP_STORE
+        "App Store"
+        #else
+        "Direct"
+        #endif
+    }
+
+    /// Everything the CLI can ask for. Session requests go to the coordinator; the rest is app-level.
+    func handleControl(_ request: ControlRequest) -> ControlResponse {
+        var response: ControlResponse
+        switch request {
+        case .getSettings:
+            response = ControlResponse()
+        case .setSettings(let new):
+            if new.lidClosedByDefault || new.allowLinksToCloseLid, lidHelper == nil {
+                return .failure("Lid-closed mode isn't available in the \(Self.edition) edition.")
+            }
+            settings = new
+            response = ControlResponse()
+        case .setLaunchAtLogin(let enabled):
+            setLaunchAtLogin(enabled)
+            response = ControlResponse()
+            if launchAtLogin != enabled { response.error = "macOS didn't allow that change. Check System Settings › General › Login Items." }
+        case .open(let target):
+            openUI(target)
+            response = ControlResponse()
+        case .lidHelper(let action):
+            guard let lidHelper else { return .failure("Lid-closed mode isn't available in the \(Self.edition) edition.") }
+            switch action {
+            case .status: lidHelper.refreshAvailability()
+            case .install: lidHelper.install()
+            case .uninstall: Task { await lidHelper.uninstall() }
+            }
+            response = ControlResponse()
+        default:
+            response = coordinator.handle(request, appVersion: appVersion)
+        }
+        response.settings = settings
+        response.launchAtLogin = launchAtLogin
+        response.lidHelper = lidHelper.map { $0.availability == .ready ? "Installed" : $0.availability.message }
+        response.edition = Self.edition
+        if response.status == nil { response.status = coordinator.status(appVersion: appVersion) }
+        return response
     }
 
     private func registerHotKey() {
@@ -218,6 +268,17 @@ final class AppModel {
         if settings.lidClosedByDefault != previous.lidClosedByDefault, coordinator.primary == nil {
             nextOptions.lidClosed = settings.lidClosedByDefault
         }
+    }
+
+    /// Switching sleep back on doesn't make macOS look at a lid that is already shut,
+    /// so a Mac whose lid-closed session ended would otherwise stay awake in the bag.
+    private func sleepIfLidIsClosed() {
+        guard PowerRegistry.lidClosed == true, PowerRegistry.lidClosingCausesSleep != false else { return }
+        log.notice("Lid-closed session ended with the lid shut; sleeping")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["sleepnow"]
+        try? process.run()
     }
 
     nonisolated static func runningBundleIDs() -> Set<String> {

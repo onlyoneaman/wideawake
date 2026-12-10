@@ -270,7 +270,8 @@ struct Why: ParsableCommand {
         for blocker in report.blockers {
             let scope = blocker.blocksDisplay ? "Mac and screen" : "Mac"
             let reasons = blocker.reasons.isEmpty ? "" : ": " + blocker.reasons.joined(separator: "; ")
-            print("  \(blocker.process) (pid \(blocker.pid)), \(scope)\(reasons)")
+            let from = blocker.parent.map { ", started by \($0)" } ?? ""
+            print("  \(blocker.process) (pid \(blocker.pid)\(from)), \(scope)\(reasons)")
         }
     }
 }

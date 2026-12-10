@@ -18,7 +18,7 @@ struct TriggerSettings: View {
                         Toggle("", isOn: enabledBinding(rule.id)).labelsHidden().toggleStyle(.switch).controlSize(.small)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.name).fontWeight(.medium)
-                            Text(rule.conditions.map(\.description).joined(separator: " and ")).font(.caption).foregroundStyle(.secondary)
+                            Text("While " + rule.conditions.map(\.description).joined(separator: " and ")).font(.caption).foregroundStyle(.secondary)
                             if rule.options.keepDisplayOn || rule.options.lidClosed {
                                 Text([rule.options.keepDisplayOn ? "screen on" : nil, rule.options.lidClosed ? "lid closed" : nil].compactMap { $0 }.joined(separator: ", "))
                                     .font(.caption).foregroundStyle(.tertiary)
@@ -111,7 +111,7 @@ struct TriggerEditor: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                 Button("Save") {
                     if rule.name.trimmingCharacters(in: .whitespaces).isEmpty {
-                        rule.name = rule.conditions.first?.description ?? "Trigger"
+                        rule.name = rule.conditions.first?.title ?? "Trigger"
                     }
                     save(rule)
                     dismiss()
@@ -149,7 +149,7 @@ struct ConditionRow: View {
             case .schedule(let days, let start, let end):
                 ScheduleEditor(days: days, start: start, end: end) { condition = .schedule(weekdays: $0, startMinute: $1, endMinute: $2) }
             default:
-                Text(condition.description)
+                Text(condition.title)
             }
             Spacer()
             Button(action: remove) { Image(systemName: "minus.circle.fill").foregroundStyle(.secondary) }

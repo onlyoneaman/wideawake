@@ -65,11 +65,10 @@ import Testing
     }
 }
 
-@Suite struct SleepDisabledParsingTests {
-    @Test func readsFlag() {
-        #expect(SleepDiagnostics.parseSleepDisabled(pmsetOutput: "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n sleep 1"))
-        #expect(!SleepDiagnostics.parseSleepDisabled(pmsetOutput: " SleepDisabled\t\t0\n"))
-        #expect(!SleepDiagnostics.parseSleepDisabled(pmsetOutput: "Currently in use:\n sleep 1\n"))
+@Suite struct PowerRegistryTests {
+    @Test func readsLiveValues() {
+        #expect(PowerRegistry.sleepDisabled != nil)
+        #expect(PowerRegistry.lidClosingCausesSleep != nil || PowerRegistry.lidClosed == nil, "laptops expose both clamshell keys")
     }
 }
 
@@ -120,5 +119,27 @@ import Testing
         #expect(throws: URLCommandError.badValue("duration", "soon")) { try parse("pilotlight://on?duration=soon") }
         #expect(throws: URLCommandError.badValue("display", "maybe")) { try parse("pilotlight://on?display=maybe") }
         #expect(throws: URLCommandError.badValue("id", "x")) { try parse("pilotlight://off?id=x") }
+    }
+}
+
+@Suite struct LidStrippingTests {
+    @Test func stripsOnlyLid() throws {
+        let request = try URLCommand.parse(URL(string: "pilotlight://on?display=1&lid=1")!, now: t0).withoutLidClosed()
+        guard case .start(let session) = request else { Issue.record("not start"); return }
+        #expect(session.options == SessionOptions(keepDisplayOn: true, lidClosed: false))
+        guard case .stopAll = ControlRequest.stopAll.withoutLidClosed() else { Issue.record("changed"); return }
+    }
+}
+
+@Suite struct HotKeyParsingTests {
+    @Test func parses() throws {
+        let combo = try #require(HotKeyCombo.parse("ctrl+opt+cmd+a"))
+        #expect(combo.keyCode == 0)
+        #expect(combo.carbonModifiers == HotKeyCombo.control | HotKeyCombo.option | HotKeyCombo.command)
+        #expect(combo.display == "⌃⌥⌘A")
+        #expect(HotKeyCombo.parse("⌘⇧F5")?.keyCode == 96)
+        #expect(HotKeyCombo.parse("shift+a") == nil, "needs ctrl, opt or cmd")
+        #expect(HotKeyCombo.parse("cmd+a+b") == nil)
+        #expect(HotKeyCombo.parse("cmd+§") == nil)
     }
 }

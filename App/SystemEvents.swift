@@ -82,11 +82,4 @@ final class SystemEvents {
     /// kClamshellStateBit from IOPM.h.
     nonisolated static let clamshellStateBit: UInt = 1 << 0
 
-    static func isLidClosed() -> Bool {
-        let rootDomain = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-        guard rootDomain != 0 else { return false }
-        defer { IOObjectRelease(rootDomain) }
-        let value = IORegistryEntryCreateCFProperty(rootDomain, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
-        return (value as? Bool) ?? false
-    }
 }

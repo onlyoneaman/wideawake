@@ -69,6 +69,11 @@ struct AutomationSettings: View {
                 Example("open -g \"pilotlight://toggle\"", "Turn the main session on or off")
                 Example("open -g \"pilotlight://extend?duration=15m\"", "Add 15 minutes")
                 Example("open -g \"pilotlight://off?all=1\"", "End every session")
+                if model.lidHelper != nil {
+                    Toggle("Let links turn on lid-closed mode", isOn: setting(model, \.allowLinksToCloseLid))
+                    Text("Off by default, because any web page can open a link.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Shortcuts") {
                 Text("Use the Keep Mac Awake, Let Mac Sleep and Is Mac Kept Awake actions in Shortcuts and Focus automations.")

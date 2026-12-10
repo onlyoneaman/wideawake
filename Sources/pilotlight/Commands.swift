@@ -16,8 +16,14 @@ struct PilotLightCLI: ParsableCommand {
           pilotlight wait 4242          stay awake while process 4242 runs
           pilotlight off                turn the current session off
           pilotlight why                show what is keeping the Mac awake
+          pilotlight triggers           list triggers; `triggers add --help` to make one
+          pilotlight settings           list settings; `settings set countdown off`
         """,
-        subcommands: [On.self, Off.self, Toggle.self, Extend.self, Status.self, Run.self, Wait.self, WhileApp.self, Watch.self, Why.self],
+        subcommands: [
+            On.self, Off.self, Toggle.self, Extend.self, Status.self,
+            Run.self, Wait.self, WhileApp.self, Watch.self,
+            Triggers.self, SettingsCommand.self, Open.self, Lid.self, Why.self, Version.self,
+        ],
         defaultSubcommand: Status.self
     )
 }

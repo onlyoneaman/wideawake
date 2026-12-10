@@ -9,8 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let router = SettingsRouter()
     private var settingsWindow: NSWindow?
     private var diagnosticsWindow: NSWindow?
-    private var isDuplicate = false
-    private static let forwardedURL = Notification.Name("ai.amankumar.pilotlight.forwardedURL")
+    private var runningCopy: NSRunningApplication?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleURL(_:reply:)),
@@ -18,21 +17,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if NSRunningApplication.runningApplications(withBundleIdentifier: PilotLightIDs.appBundleID).contains(where: { $0 != .current }) {
-            // Another copy (say, the other edition) is running. Give any link that launched us a moment
-            // to arrive, hand it over, then quit.
-            isDuplicate = true
+        if let other = NSRunningApplication.runningApplications(withBundleIdentifier: PilotLightIDs.appBundleID).first(where: { $0 != .current }) {
+            // Another copy (say, the other edition) is running. Give any link that launched this one
+            // a moment to arrive and pass it to that copy, then quit.
+            runningCopy = other
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { NSApp.terminate(nil) }
             return
-        }
-        DistributedNotificationCenter.default().addObserver(forName: Self.forwardedURL, object: nil, queue: .main) { [weak self] note in
-            guard let string = note.object as? String, let url = URL(string: string) else { return }
-            MainActor.assumeIsolated { self?.route(url) }
         }
 
         let model = AppModel()
         AppModel.shared = model
         self.model = model
+        model.openUI = { [weak self] target in
+            switch target {
+            case .menu: self?.statusItem?.togglePopover()
+            case .settings(let tab): self?.showSettings(tab: tab.flatMap(SettingsTab.init(rawValue:)) ?? .general)
+            case .diagnostics: self?.showDiagnostics()
+            }
+        }
         model.start()
 
         statusItem = StatusItemController(
@@ -49,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let model, !isDuplicate else { return .terminateNow }
+        guard let model, runningCopy == nil else { return .terminateNow }
         Task {
             await model.prepareForTermination()
             sender.reply(toApplicationShouldTerminate: true)
@@ -61,8 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let string = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue, let url = URL(string: string) else { return }
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            if self.isDuplicate {
-                DistributedNotificationCenter.default().postNotificationName(Self.forwardedURL, object: url.absoluteString, userInfo: nil, deliverImmediately: true)
+            if let other = self.runningCopy, let bundleURL = other.bundleURL {
+                NSWorkspace.shared.open([url], withApplicationAt: bundleURL, configuration: NSWorkspace.OpenConfiguration())
             } else {
                 self.route(url)
             }

@@ -17,7 +17,7 @@ final class Notifier {
             post(title: "Lid-closed mode paused", body: "\(Self.pauseCause(reason)) Closing the lid will put the Mac to sleep.")
         case .lidFailed(let message):
             post(title: "Lid-closed mode didn't turn on", body: message)
-        case .started, .lidResumed:
+        case .started, .lidResumed, .lidReleased:
             return
         }
     }

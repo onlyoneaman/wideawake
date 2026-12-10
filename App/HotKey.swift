@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import PilotCore
 
 /// A system-wide shortcut through Carbon's RegisterEventHotKey, which needs no
 /// Accessibility permission.

@@ -70,6 +70,31 @@ public enum ProcessInspector {
         return name.isEmpty ? nil : name
     }
 
+    /// A name a person would recognise: the app for anything inside an .app bundle, otherwise the
+    /// executable, skipping path parts like version numbers ("…/claude/versions/2.1.3" is "claude").
+    public static func displayName(of pid: Int32) -> String? {
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return name(of: pid) }
+        return displayName(forExecutableAt: String(cString: buffer)) ?? name(of: pid)
+    }
+
+    static func displayName(forExecutableAt path: String) -> String? {
+        let parts = path.split(separator: "/").map(String.init)
+        if let app = parts.first(where: { $0.hasSuffix(".app") }) { return String(app.dropLast(4)) }
+        let noise: Set<String> = ["bin", "sbin", "versions", "libexec", "current", "Contents", "MacOS"]
+        return parts.reversed().first { part in
+            !noise.contains(part) && !part.allSatisfy { $0.isNumber || $0 == "." }
+        }
+    }
+
+    public static func parentPID(of pid: Int32) -> Int32? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0, size > 0 else { return nil }
+        return info.kp_eproc.e_ppid
+    }
+
     public static func isAlive(_ process: ProcessIdentity) -> Bool {
         guard let current = identity(of: process.pid) else { return false }
         return abs(current.startTime - process.startTime) < 0.001

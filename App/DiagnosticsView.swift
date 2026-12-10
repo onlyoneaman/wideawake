@@ -19,10 +19,14 @@ struct DiagnosticsView: View {
                                 Image(nsImage: icon).resizable().frame(width: 16, height: 16)
                             }
                             Text(blocker.process)
-                            if blocker.pid == getpid() { Text("(this app)").foregroundStyle(.secondary) }
+                            if blocker.pid == getpid() {
+                                Text("(this app)").foregroundStyle(.secondary)
+                            } else if let parent = blocker.parent {
+                                Text("from \(parent)").foregroundStyle(.secondary)
+                            }
                         }
                     }
-                    .width(min: 140, ideal: 170)
+                    .width(min: 160, ideal: 220)
                     TableColumn("Keeps awake") { blocker in
                         Text(blocker.blocksDisplay ? "Mac and screen" : "Mac")
                     }

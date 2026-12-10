@@ -115,6 +115,7 @@ final class Harness {
         await h.settle()
         #expect(!h.lid.enabled)
         #expect(h.coordinator.lidState == .idle)
+        #expect(h.events.last == .lidReleased)
     }
 
     @Test func lidUnavailableWithoutHelper() async {
@@ -188,6 +189,9 @@ final class Harness {
         #expect(h.coordinator.sessions.count == 1, "it comes back after the condition resets")
 
         h.apps = []
+        h.coordinator.refresh()
+        #expect(h.coordinator.sessions.count == 1, "a short dropout doesn't end it")
+        h.now = h.now.addingTimeInterval(11)
         h.coordinator.refresh()
         #expect(h.coordinator.sessions.isEmpty)
         #expect(h.events.last == .ended(.triggerOff))

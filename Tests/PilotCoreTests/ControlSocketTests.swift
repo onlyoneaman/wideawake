@@ -126,3 +126,15 @@ import Testing
         }
     }
 }
+
+@Suite struct DisplayNameTests {
+    @Test(arguments: [
+        ("/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper", "Visual Studio Code"),
+        ("/Users/me/.local/share/claude/versions/2.1.340", "claude"),
+        ("/bin/zsh", "zsh"),
+        ("/opt/homebrew/Cellar/node/22.1.0/bin/node", "node"),
+    ])
+    func names(_ path: String, _ expected: String) {
+        #expect(ProcessInspector.displayName(forExecutableAt: path) == expected)
+    }
+}

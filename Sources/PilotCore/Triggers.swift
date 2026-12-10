@@ -10,16 +10,22 @@ public enum TriggerCondition: Codable, Hashable, Sendable {
     /// Weekdays use Calendar numbering: 1 is Sunday, 7 is Saturday.
     case schedule(weekdays: Set<Int>, startMinute: Int, endMinute: Int)
 
+    /// A sentence fragment that follows "while": "Final Cut Pro is open", "plugged in".
     public var description: String {
         switch self {
         case .appRunning(_, let name): "\(name) is open"
-        case .onPower: "Plugged in to power"
-        case .batteryAbove(let percent): "Battery above \(percent)%"
-        case .externalDisplay: "An external display is connected"
-        case .volumeMounted(let name): "Drive \"\(name)\" is connected"
+        case .onPower: "plugged in"
+        case .batteryAbove(let percent): "battery is above \(percent)%"
+        case .externalDisplay: "an external display is connected"
+        case .volumeMounted(let name): "the drive \"\(name)\" is connected"
         case .schedule(let days, let start, let end):
             "\(Self.dayList(days)) \(Self.clock(start))–\(Self.clock(end))"
         }
+    }
+
+    /// The same, starting with a capital, for a row of its own.
+    public var title: String {
+        description.prefix(1).uppercased() + description.dropFirst()
     }
 
     static func clock(_ minute: Int) -> String {
@@ -27,9 +33,9 @@ public enum TriggerCondition: Codable, Hashable, Sendable {
     }
 
     static func dayList(_ days: Set<Int>) -> String {
-        if days.count == 7 { return "Every day" }
-        if days == [2, 3, 4, 5, 6] { return "Weekdays" }
-        if days == [1, 7] { return "Weekends" }
+        if days.count == 7 { return "every day" }
+        if days == [2, 3, 4, 5, 6] { return "weekdays" }
+        if days == [1, 7] { return "weekends" }
         let symbols = Calendar.current.shortWeekdaySymbols
         return days.sorted().compactMap { (1...7).contains($0) ? symbols[$0 - 1] : nil }.joined(separator: ", ")
     }
@@ -109,9 +115,19 @@ public struct TriggerDecision: Equatable, Sendable {
 public struct TriggerEngine: Sendable {
     public var rules: [TriggerRule]
     public private(set) var suppressed: Set<UUID> = []
+    /// How long a running rule must stop matching before its session ends. Plugging a phone into
+    /// the same charger can cut the Mac's power for a moment; this keeps that from ending sessions.
+    public var grace: TimeInterval
+    private var unmatchedSince: [UUID: Date] = [:]
 
-    public init(rules: [TriggerRule] = []) {
+    public init(rules: [TriggerRule] = [], grace: TimeInterval = 10) {
         self.rules = rules
+        self.grace = grace
+    }
+
+    /// When the next grace period runs out, so callers can re-check exactly then.
+    public var nextGraceDeadline: Date? {
+        unmatchedSince.values.min().map { $0.addingTimeInterval(grace) }
     }
 
     public mutating func suppress(_ ruleID: UUID) {
@@ -125,14 +141,52 @@ public struct TriggerEngine: Sendable {
             let matching = context.matches(rule)
             if !matching { suppressed.remove(rule.id) }
             let active = activeRuleIDs.contains(rule.id)
+            if matching || !active { unmatchedSince[rule.id] = nil }
             if matching, !active, !suppressed.contains(rule.id) {
                 decision.start.append(rule)
             } else if !matching, active {
-                decision.stop.append(rule.id)
+                let since = unmatchedSince[rule.id] ?? context.now
+                unmatchedSince[rule.id] = since
+                if context.now.timeIntervalSince(since) >= grace || !rule.enabled {
+                    decision.stop.append(rule.id)
+                    unmatchedSince[rule.id] = nil
+                }
             }
         }
+        unmatchedSince = unmatchedSince.filter { known.contains($0.key) }
         decision.stop += activeRuleIDs.subtracting(known).sorted { $0.uuidString < $1.uuidString }
         suppressed.formIntersection(known)
         return decision
+    }
+}
+
+public enum ScheduleParser {
+    /// Parses "weekdays 9:00-18:00", "weekends 10:00-14:00", "every day 22:00-6:00", "mon,wed,fri 8:30-12:00".
+    public static func parse(_ text: String) -> TriggerCondition? {
+        let parts = text.lowercased().split(separator: " ").map(String.init)
+        guard let range = parts.last, parts.count >= 2 else { return nil }
+        let dayText = parts.dropLast().joined(separator: " ")
+        let days: Set<Int>
+        switch dayText {
+        case "weekdays": days = [2, 3, 4, 5, 6]
+        case "weekends": days = [1, 7]
+        case "every day", "everyday", "daily": days = Set(1...7)
+        default:
+            let names = ["sun": 1, "mon": 2, "tue": 3, "wed": 4, "thu": 5, "fri": 6, "sat": 7]
+            let mapped = dayText.split(separator: ",").map { names[String($0.prefix(3))] }
+            guard !mapped.isEmpty, mapped.allSatisfy({ $0 != nil }) else { return nil }
+            days = Set(mapped.compactMap { $0 })
+        }
+        let times = range.split(separator: "-").map(String.init)
+        guard times.count == 2, let start = minutes(times[0]), let end = minutes(times[1]) else { return nil }
+        return .schedule(weekdays: days, startMinute: start, endMinute: end)
+    }
+
+    static func minutes(_ text: String) -> Int? {
+        let parts = text.split(separator: ":")
+        guard (1...2).contains(parts.count), let hour = Int(parts[0]), (0..<24).contains(hour) else { return nil }
+        let minute = parts.count == 2 ? Int(parts[1]) : 0
+        guard let minute, (0..<60).contains(minute) else { return nil }
+        return hour * 60 + minute
     }
 }

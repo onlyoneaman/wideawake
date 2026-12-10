@@ -168,7 +168,11 @@ struct AboutView: View {
             Text("Free and open source. MIT License.")
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 360)
-            Link("Source code and issues", destination: URL(string: "https://github.com/onlyoneaman/pilotlight")!)
+            HStack(spacing: 16) {
+                Link("Support", destination: URL(string: "https://builders.tinkererslabs.com/pilotlight/support/")!)
+                Link("Privacy Policy", destination: URL(string: "https://builders.tinkererslabs.com/pilotlight/privacy/")!)
+                Link("Source Code", destination: URL(string: "https://github.com/onlyoneaman/pilotlight")!)
+            }
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

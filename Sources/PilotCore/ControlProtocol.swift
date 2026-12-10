@@ -12,6 +12,21 @@ public enum ControlRequest: Codable, Sendable {
     case toggle(SessionRequest)
     case extend(seconds: TimeInterval)
     case status
+    case getSettings
+    case setSettings(AppSettings)
+    case setLaunchAtLogin(Bool)
+    case open(UITarget)
+    case lidHelper(LidHelperAction)
+}
+
+public enum UITarget: Codable, Sendable, Equatable {
+    case menu
+    case settings(tab: String?)
+    case diagnostics
+}
+
+public enum LidHelperAction: String, Codable, Sendable {
+    case status, install, uninstall
 }
 
 public enum LidState: Codable, Hashable, Sendable {
@@ -56,6 +71,11 @@ public struct ControlResponse: Codable, Sendable {
     public var error: String?
     public var session: Session?
     public var status: ControlStatus?
+    public var settings: AppSettings?
+    public var launchAtLogin: Bool?
+    /// Plain-language state of the lid helper, or nil in an edition without one.
+    public var lidHelper: String?
+    public var edition: String?
 
     public init(error: String? = nil, session: Session? = nil, status: ControlStatus? = nil) {
         self.error = error

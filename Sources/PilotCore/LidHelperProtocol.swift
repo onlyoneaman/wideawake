@@ -19,8 +19,8 @@ public enum LidAvailability: Equatable, Sendable {
     public var message: String {
         switch self {
         case .ready: "Ready"
-        case .notInstalled: "Install the lid helper in Settings to use lid-closed mode."
-        case .needsApproval: "Allow the Pilot Light helper in System Settings › General › Login Items."
+        case .notInstalled: "Not set up yet. Open Settings › Lid Closed, or run `pilotlight lid install`."
+        case .needsApproval: "Waiting for approval in System Settings › General › Login Items."
         case .failed(let message): message
         }
     }

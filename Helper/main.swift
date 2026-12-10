@@ -45,7 +45,18 @@ final class LidState: @unchecked Sendable {
         queue.sync {
             guard holders.remove(holder) != nil else { return }
             log.notice("Client went away; releasing its lid-closed hold")
-            if let error = reconcile() { log.error("Release failed: \(error, privacy: .public)") }
+            if let error = reconcile() {
+                log.error("Release failed: \(error, privacy: .public)")
+                return
+            }
+            // The app is gone, so nobody else will put a closed Mac to sleep.
+            if holders.isEmpty, PowerRegistry.lidClosed == true, PowerRegistry.lidClosingCausesSleep == true {
+                log.notice("Lid is closed; sleeping")
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+                process.arguments = ["sleepnow"]
+                try? process.run()
+            }
         }
     }
 

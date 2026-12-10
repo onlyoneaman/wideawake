@@ -7,6 +7,8 @@ public struct SleepBlocker: Codable, Hashable, Sendable, Identifiable {
     public var blocksSystem: Bool
     public var blocksDisplay: Bool
     public var reasons: [String]
+    /// The app that started this process, when it isn't launchd, such as the app behind a `caffeinate`.
+    public var parent: String?
 
     public var id: Int32 { pid }
 }
@@ -56,36 +58,13 @@ public enum SleepDiagnostics {
             }
             guard system || display else { continue }
             let name = ProcessInspector.name(of: pid) ?? "Process"
-            result.append(SleepBlocker(pid: pid, process: name, blocksSystem: system, blocksDisplay: display, reasons: reasons))
+            let parent = ProcessInspector.parentPID(of: pid).flatMap { $0 > 1 ? ProcessInspector.displayName(of: $0) : nil }
+            result.append(SleepBlocker(pid: pid, process: name, blocksSystem: system, blocksDisplay: display, reasons: reasons, parent: parent))
         }
         return result.sorted { ($0.process.lowercased(), $0.pid) < ($1.process.lowercased(), $1.pid) }
     }
 
     public static func isSleepDisabled() -> Bool {
-        guard let output = try? run("/usr/bin/pmset", ["-g"]) else { return false }
-        return parseSleepDisabled(pmsetOutput: output)
-    }
-
-    public static func parseSleepDisabled(pmsetOutput: String) -> Bool {
-        for line in pmsetOutput.split(separator: "\n") {
-            let fields = line.split(whereSeparator: \.isWhitespace)
-            if fields.first == "SleepDisabled", let value = fields.dropFirst().first {
-                return value == "1"
-            }
-        }
-        return false
-    }
-
-    static func run(_ path: String, _ arguments: [String]) throws -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return String(decoding: data, as: UTF8.self)
+        PowerRegistry.sleepDisabled ?? false
     }
 }
