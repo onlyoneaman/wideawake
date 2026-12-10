@@ -70,7 +70,10 @@ if [[ $EDITION == direct ]]; then
   fi
   xcrun stapler staple "$DMG"
   spctl --assess --type open --context context:primary-signature -v "$DMG"
+  # The website links to releases/latest/download/WideAwake.dmg, so attach this copy to every release too.
+  cp "$DMG" "$OUT/WideAwake.dmg"
   echo "Ready: $DMG"
+  echo "  gh release create v$VERSION \"$DMG\" \"$OUT/WideAwake.dmg\""
 else
   PKG=$(ls "$OUT"/*.pkg)
   pkgutil --check-signature "$PKG" | head -3
