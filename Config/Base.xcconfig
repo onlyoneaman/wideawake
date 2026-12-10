@@ -1,0 +1,14 @@
+// Shared build settings. Builds sign ad hoc by default, which is enough for everything
+// except lid-closed mode. For that, copy Local.xcconfig.example to Local.xcconfig (git-ignored)
+// and set your team.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+MACOSX_DEPLOYMENT_TARGET = 14.0
+SWIFT_VERSION = 6.0
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_DEBUG_DYLIB = NO
+
+#include? "Local.xcconfig"

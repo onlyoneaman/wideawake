@@ -12,7 +12,6 @@ public struct FileSnapshot: Equatable, Sendable {
 
 /// The parts of the running system the engine needs to decide whether a session is over.
 public protocol SystemProbe {
-    func isProcessAlive(_ process: ProcessIdentity) -> Bool
     func isAppRunning(bundleID: String) -> Bool
     func fileSnapshot(atPath path: String) -> FileSnapshot?
 }
@@ -65,6 +64,20 @@ public struct SessionEngine: Sendable {
         return (session, replaced)
     }
 
+    /// Puts back a session saved before a relaunch, keeping its id and start time.
+    public mutating func restore(_ session: Session) {
+        guard !sessions.contains(where: { $0.id == session.id }) else { return }
+        if Self.isPrimary(session.request), primary != nil { return }
+        sessions.append(session)
+    }
+
+    @discardableResult
+    public mutating func updateOptions(id: UUID, options: SessionOptions) -> Session? {
+        guard let index = sessions.firstIndex(where: { $0.id == id }) else { return nil }
+        sessions[index].request.options = options
+        return sessions[index]
+    }
+
     @discardableResult
     public mutating func stop(id: UUID) -> Session? {
         guard let index = sessions.firstIndex(where: { $0.id == id }) else { return nil }
@@ -100,12 +113,10 @@ public struct SessionEngine: Sendable {
 
     private mutating func endReason(for session: Session, now: Date, probe: SystemProbe) -> EndReason? {
         switch session.end {
-        case .indefinite, .trigger:
+        case .indefinite, .trigger, .client:
             return nil
         case .until(let date):
             return now >= date ? .expired : nil
-        case .process(let process):
-            return probe.isProcessAlive(process) ? nil : .processExited
         case .app(let bundleID, _):
             return probe.isAppRunning(bundleID: bundleID) ? nil : .appQuit
         case .fileActivity(let path, let idleSeconds):
@@ -140,7 +151,7 @@ public struct SessionEngine: Sendable {
     public var needsPolling: Bool {
         sessions.contains {
             switch $0.end {
-            case .process, .app, .fileActivity: true
+            case .app, .fileActivity: true
             default: false
             }
         }

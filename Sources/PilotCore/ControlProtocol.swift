@@ -2,7 +2,11 @@ import Foundation
 
 public enum ControlRequest: Codable, Sendable {
     case start(SessionRequest)
+    /// Starts a `.client` session that lasts as long as this connection stays open.
+    case hold(SessionRequest)
     case stop(id: UUID)
+    /// Ends the primary session, or the only session when there is exactly one.
+    case stopPrimary
     case stopAll
     /// Ends the primary session if one is running, otherwise starts this one.
     case toggle(SessionRequest)

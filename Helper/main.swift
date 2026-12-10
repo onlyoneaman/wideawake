@@ -1,0 +1,179 @@
+import Foundation
+import IOKit.ps
+import os
+import PilotCore
+import Security
+
+let log = Logger(subsystem: PilotLightIDs.helperLabel, category: "helper")
+
+/// Owns the system-wide `SleepDisabled` flag on behalf of connected apps.
+/// The flag is on while at least one live connection asks for it. A marker file records that
+/// this helper set it, so after a crash or reboot the helper turns it back off at launch, and it
+/// never turns off a flag the user set by hand.
+final class LidState: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "pilotlight.helper.state")
+    private var holders: Set<ObjectIdentifier> = []
+    private let markerURL = URL(fileURLWithPath: "/Library/Application Support/PilotLight/helper-owns-sleepdisabled")
+
+    func recoverAtLaunch() {
+        queue.sync {
+            guard FileManager.default.fileExists(atPath: markerURL.path) else { return }
+            log.notice("Found marker from a previous run; turning sleep back on")
+            if let error = setSleepDisabled(false) { log.error("Recovery failed: \(error, privacy: .public)") }
+            try? FileManager.default.removeItem(at: markerURL)
+        }
+    }
+
+    func set(_ enabled: Bool, holder: ObjectIdentifier) -> String? {
+        queue.sync {
+            if enabled { holders.insert(holder) } else { holders.remove(holder) }
+            return reconcile()
+        }
+    }
+
+    /// macOS resets SleepDisabled when the power source changes on Apple Silicon, so while
+    /// anyone holds lid-closed mode, put it back whenever it has been switched off.
+    func reassertIfNeeded() {
+        queue.sync {
+            guard !holders.isEmpty, FileManager.default.fileExists(atPath: markerURL.path), !SleepDiagnostics.isSleepDisabled() else { return }
+            log.notice("SleepDisabled was reset by the system; turning it back on")
+            if let error = setSleepDisabled(true) { log.error("Reassert failed: \(error, privacy: .public)") }
+        }
+    }
+
+    func release(holder: ObjectIdentifier) {
+        queue.sync {
+            guard holders.remove(holder) != nil else { return }
+            log.notice("Client went away; releasing its lid-closed hold")
+            if let error = reconcile() { log.error("Release failed: \(error, privacy: .public)") }
+        }
+    }
+
+    private func reconcile() -> String? {
+        let owned = FileManager.default.fileExists(atPath: markerURL.path)
+        if !holders.isEmpty {
+            if owned { return nil }
+            if SleepDiagnostics.isSleepDisabled() {
+                log.notice("SleepDisabled was already on, set by someone else; leaving it to them")
+                return nil
+            }
+            do {
+                try FileManager.default.createDirectory(at: markerURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data().write(to: markerURL)
+            } catch {
+                return "Could not record helper state: \(error.localizedDescription)"
+            }
+            if let error = setSleepDisabled(true) {
+                try? FileManager.default.removeItem(at: markerURL)
+                return error
+            }
+            return nil
+        }
+        guard owned else { return nil }
+        let error = setSleepDisabled(false)
+        if error == nil { try? FileManager.default.removeItem(at: markerURL) }
+        return error
+    }
+
+    private func setSleepDisabled(_ disabled: Bool) -> String? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["-a", "disablesleep", disabled ? "1" : "0"]
+        let pipe = Pipe()
+        process.standardError = pipe
+        process.standardOutput = FileHandle.nullDevice
+        do {
+            try process.run()
+        } catch {
+            return "pmset could not run: \(error.localizedDescription)"
+        }
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            let detail = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            return "pmset failed (\(process.terminationStatus)): \(detail.trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+        guard SleepDiagnostics.isSleepDisabled() == disabled else {
+            return "pmset ran but SleepDisabled is still \(disabled ? "off" : "on")."
+        }
+        log.notice("SleepDisabled is now \(disabled ? 1 : 0)")
+        return nil
+    }
+}
+
+final class LidService: NSObject, LidHelperProtocol {
+    private let state: LidState
+    private let holder: ObjectIdentifier
+
+    init(state: LidState, holder: ObjectIdentifier) {
+        self.state = state
+        self.holder = holder
+    }
+
+    func setLidAwake(_ enabled: Bool, reply: @escaping @Sendable (String?) -> Void) {
+        reply(state.set(enabled, holder: holder))
+    }
+
+    func status(reply: @escaping @Sendable (Bool, String) -> Void) {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        reply(SleepDiagnostics.isSleepDisabled(), version)
+    }
+}
+
+final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
+    let state = LidState()
+    let clientRequirement: String?
+
+    override init() {
+        clientRequirement = ListenerDelegate.makeClientRequirement()
+        super.init()
+    }
+
+    /// Only the Pilot Light app signed by the same team as this helper may connect.
+    static func makeClientRequirement() -> String? {
+        var code: SecCode?
+        var staticCode: SecStaticCode?
+        var info: CFDictionary?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let team = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
+        else { return nil }
+        return "anchor apple generic and identifier \"\(PilotLightIDs.appBundleID)\" and certificate leaf[subject.OU] = \"\(team)\""
+    }
+
+    func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
+        guard let clientRequirement else {
+            log.error("Helper has no team identifier; refusing all clients. Sign it with a development team.")
+            return false
+        }
+        connection.setCodeSigningRequirement(clientRequirement)
+        let holder = ObjectIdentifier(connection)
+        connection.exportedInterface = NSXPCInterface(with: LidHelperProtocol.self)
+        connection.exportedObject = LidService(state: state, holder: holder)
+        let state = state
+        connection.invalidationHandler = { state.release(holder: holder) }
+        connection.interruptionHandler = { state.release(holder: holder) }
+        connection.resume()
+        return true
+    }
+}
+
+let delegate = ListenerDelegate()
+delegate.state.recoverAtLaunch()
+
+let state = delegate.state
+let watchdog = DispatchSource.makeTimerSource(queue: .global())
+watchdog.schedule(deadline: .now() + 5, repeating: 5, leeway: .seconds(1))
+watchdog.setEventHandler { state.reassertIfNeeded() }
+watchdog.resume()
+
+if let source = IOPSNotificationCreateRunLoopSource({ _ in
+    DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { state.reassertIfNeeded() }
+}, nil)?.takeRetainedValue() {
+    CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
+}
+let listener = NSXPCListener(machServiceName: PilotLightIDs.helperMachService)
+listener.delegate = delegate
+listener.resume()
+log.notice("Pilot Light helper listening")
+CFRunLoopRun()

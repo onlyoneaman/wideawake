@@ -1,0 +1,155 @@
+import AppKit
+import PilotCore
+import SwiftUI
+
+struct MenuView: View {
+    let model: AppModel
+    let openSettings: (SettingsTab?) -> Void
+    let openDiagnostics: () -> Void
+    let close: () -> Void
+
+    @State private var showingUntil = false
+    @State private var untilDate = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
+
+    private var coordinator: Coordinator { model.coordinator }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HeaderView(model: model)
+            if let primary = coordinator.primary, primary.end.deadline != nil {
+                ExtendRow(model: model)
+            }
+            Divider()
+            durations
+            Divider()
+            OptionsSection(model: model, openLidSettings: { openSettings(.lid) })
+            whileMenu
+            if showsSessionList {
+                Divider()
+                SessionList(model: model)
+            }
+            NoticeView(model: model)
+            Divider()
+            FooterView(model: model, openSettings: { openSettings(nil) }, openDiagnostics: openDiagnostics)
+        }
+        .padding(14)
+        .frame(width: 304)
+    }
+
+    private var showsSessionList: Bool {
+        coordinator.sessions.count > 1 || coordinator.sessions.contains { !SessionEngine.isPrimary($0.request) }
+    }
+
+    private var durations: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Keep awake for").font(.subheadline).foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                ForEach(model.settings.presets, id: \.self) { minutes in
+                    Button(PresetFormatter.label(minutes)) { model.start(minutes: minutes) }
+                        .buttonStyle(ChipStyle())
+                        .help("Stay awake for \(PresetFormatter.spoken(minutes))")
+                }
+                Button { model.startIndefinite() } label: { Image(systemName: "infinity") }
+                    .buttonStyle(ChipStyle())
+                    .help("Stay awake until you turn it off")
+                    .accessibilityLabel("Until turned off")
+                Button("Until…") { withAnimation(.snappy) { showingUntil.toggle() } }
+                    .buttonStyle(ChipStyle(selected: showingUntil))
+                    .help("Stay awake until a time of day")
+            }
+            if showingUntil {
+                HStack {
+                    DatePicker("Until", selection: $untilDate, displayedComponents: .hourAndMinute)
+                        .labelsHidden()
+                        .datePickerStyle(.field)
+                    Spacer()
+                    Button("Start") {
+                        model.start(until: nextOccurrence(of: untilDate))
+                        showingUntil = false
+                    }
+                    .keyboardShortcut(.defaultAction)
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+
+    private var whileMenu: some View {
+        Menu {
+            Section("While an app is open") {
+                ForEach(AppModel.userApps(), id: \.processIdentifier) { app in
+                    Button {
+                        model.start(whileAppIsOpen: app)
+                    } label: {
+                        if let icon = app.icon {
+                            Image(nsImage: Self.menuIcon(icon))
+                        }
+                        Text(app.localizedName ?? app.bundleIdentifier ?? "App")
+                    }
+                }
+            }
+            Section("Until it finishes") {
+                Button("A Download or File…") { chooseFile() }
+            }
+        } label: {
+            Text("Keep awake while…")
+        }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .fixedSize()
+    }
+
+    private func chooseFile() {
+        close()
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        panel.message = "Your Mac stays awake until this stops changing for 2 minutes."
+        panel.prompt = "Watch"
+        NSApp.activate()
+        if panel.runModal() == .OK, let url = panel.url {
+            model.start(watching: url)
+        }
+    }
+
+    private func nextOccurrence(of time: Date) -> Date {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
+        return Calendar.current.nextDate(after: Date(), matching: parts, matchingPolicy: .nextTime) ?? time
+    }
+
+    static func menuIcon(_ image: NSImage) -> NSImage {
+        let size = NSSize(width: 16, height: 16)
+        let resized = NSImage(size: size)
+        resized.lockFocus()
+        image.draw(in: NSRect(origin: .zero, size: size))
+        resized.unlockFocus()
+        return resized
+    }
+}
+
+enum PresetFormatter {
+    static func label(_ minutes: Int) -> String {
+        minutes < 60 ? "\(minutes)m" : (minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h\(minutes % 60)m")
+    }
+
+    static func spoken(_ minutes: Int) -> String {
+        RemainingFormatter.string(for: TimeInterval(minutes * 60))
+    }
+}
+
+struct ChipStyle: ButtonStyle {
+    var selected = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.medium).monospacedDigit())
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(selected ? Color.accentColor.opacity(0.25) : Color.primary.opacity(configuration.isPressed ? 0.16 : 0.07))
+            )
+            .contentShape(Rectangle())
+    }
+}

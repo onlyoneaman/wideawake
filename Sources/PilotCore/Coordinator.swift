@@ -53,7 +53,18 @@ public final class Coordinator {
         set { triggers.rules = newValue; refresh() }
     }
 
+    /// While the screen is locked, let the display sleep even if a session keeps it on.
+    public var displaySleepsWhenLocked = false {
+        didSet { refresh() }
+    }
+
+    public var screenLocked = false {
+        didSet { if oldValue != screenLocked { refresh() } }
+    }
+
     @ObservationIgnored public var onEvent: ((SessionEvent) -> Void)?
+    /// Called after every change to the session list, for persistence.
+    @ObservationIgnored public var onSessionsChanged: (([Session]) -> Void)?
     @ObservationIgnored public let pollInterval: TimeInterval
     @ObservationIgnored public let idlePollInterval: TimeInterval
 
@@ -96,9 +107,13 @@ public final class Coordinator {
     }
 
     public func stop(id: UUID) {
+        end(id: id, reason: .stopped)
+    }
+
+    public func end(id: UUID, reason: EndReason) {
         guard let session = engine.stop(id: id) else { return }
         if let ruleID = session.end.triggerRuleID { triggers.suppress(ruleID) }
-        emit(.ended(.stopped), session)
+        emit(.ended(reason), session)
         refresh()
     }
 
@@ -124,6 +139,21 @@ public final class Coordinator {
         return start(request)
     }
 
+    /// Restores sessions saved before a relaunch. Ones whose condition no longer holds end right away.
+    public func restore(_ saved: [Session]) {
+        for session in saved where session.request.source != .trigger {
+            engine.restore(session)
+        }
+        refresh()
+    }
+
+    @discardableResult
+    public func updateOptions(id: UUID, options: SessionOptions) -> Session? {
+        let session = engine.updateOptions(id: id, options: options)
+        refresh()
+        return session
+    }
+
     @discardableResult
     public func extendPrimary(by seconds: TimeInterval) -> Session? {
         let extended = engine.extendPrimary(by: seconds, now: environment.now())
@@ -131,8 +161,55 @@ public final class Coordinator {
         return extended
     }
 
+    /// Ends the primary session, or the only session when there is exactly one.
+    @discardableResult
+    public func stopPrimary() -> Session? {
+        guard let target = engine.primary ?? (engine.sessions.count == 1 ? engine.sessions.first : nil) else { return nil }
+        stop(id: target.id)
+        return target
+    }
+
     public func status(appVersion: String) -> ControlStatus {
         ControlStatus(sessions: sessions, policy: policy, lid: lidState, power: power, thermal: thermal, appVersion: appVersion)
+    }
+
+    /// The single entry point for the CLI socket, URL scheme and Shortcuts.
+    public func handle(_ request: ControlRequest, appVersion: String) -> ControlResponse {
+        var response = ControlResponse()
+        switch request {
+        case .start(let sessionRequest):
+            response.session = start(sessionRequest)
+        case .hold(let sessionRequest):
+            guard case .client = sessionRequest.end else {
+                response.error = "Only command sessions can be held by a connection."
+                break
+            }
+            response.session = start(sessionRequest)
+        case .toggle(let sessionRequest):
+            response.session = toggle(sessionRequest)
+        case .stop(let id):
+            if sessions.contains(where: { $0.id == id }) {
+                stop(id: id)
+            } else {
+                response.error = "No session with id \(id.uuidString.lowercased())."
+            }
+        case .stopPrimary:
+            if stopPrimary() == nil, !sessions.isEmpty {
+                response.error = "Several sessions are running and none is the main one. Name one, or stop them all."
+            }
+        case .stopAll:
+            stopAll()
+        case .extend(let seconds):
+            guard primary?.end.deadline != nil else {
+                response.error = "No timed session is running."
+                break
+            }
+            response.session = extendPrimary(by: seconds)
+        case .status:
+            break
+        }
+        response.status = status(appVersion: appVersion)
+        return response
     }
 
     // MARK: Reconciliation
@@ -169,7 +246,10 @@ public final class Coordinator {
             }
         }
 
-        sessions = engine.sessions
+        if sessions != engine.sessions {
+            sessions = engine.sessions
+            onSessionsChanged?(sessions)
+        }
         policy = engine.policy
         applyAssertions()
         applyLid(pause: verdict.lidPaused)
@@ -180,7 +260,8 @@ public final class Coordinator {
         do {
             if policy.preventSleep {
                 let name = sessions.map(\.summary).joined(separator: ", ")
-                try assertions.apply(system: true, display: policy.keepDisplayOn, name: name)
+                let display = policy.keepDisplayOn && !(screenLocked && displaySleepsWhenLocked)
+                try assertions.apply(system: true, display: display, name: name)
             } else {
                 assertions.release()
             }

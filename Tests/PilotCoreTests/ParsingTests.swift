@@ -77,7 +77,7 @@ import Testing
     @Test func requestRoundTrips() throws {
         let requests: [ControlRequest] = [
             .start(SessionRequest(end: .until(Date(timeIntervalSince1970: 1_800_000_000)), options: .init(keepDisplayOn: true, lidClosed: true), source: .cli, label: "build")),
-            .start(SessionRequest(end: .process(ProcessIdentity(pid: 42, startTime: 1.5, name: "make")), source: .cli)),
+            .hold(SessionRequest(end: .client(name: "make"), source: .cli)),
             .start(SessionRequest(end: .fileActivity(path: "/tmp/x", idleSeconds: 120), source: .menu)),
             .stop(id: UUID()), .stopAll, .extend(seconds: 900), .status,
         ]
@@ -86,5 +86,39 @@ import Testing
             let decoded = try ControlCoding.decoder.decode(ControlRequest.self, from: data)
             #expect(try ControlCoding.encoder.encode(decoded) == data)
         }
+    }
+}
+
+@Suite struct URLCommandTests {
+    func parse(_ string: String) throws -> ControlRequest {
+        try URLCommand.parse(URL(string: string)!, now: t0)
+    }
+
+    @Test func startVariants() throws {
+        guard case .start(let timed) = try parse("pilotlight://on?duration=2h&display=1&lid=true&label=Render") else { Issue.record("not start"); return }
+        #expect(timed.end == .until(t0.addingTimeInterval(7200)))
+        #expect(timed.options == SessionOptions(keepDisplayOn: true, lidClosed: true))
+        #expect(timed.label == "Render")
+        #expect(timed.source == .url)
+
+        guard case .start(let forever) = try parse("pilotlight://start") else { Issue.record("not start"); return }
+        #expect(forever.end == .indefinite)
+        #expect(forever.options == SessionOptions())
+    }
+
+    @Test func otherActions() throws {
+        guard case .stopPrimary = try parse("pilotlight://off") else { Issue.record("off"); return }
+        guard case .stopAll = try parse("pilotlight://off?all=1") else { Issue.record("off all"); return }
+        guard case .extend(let seconds) = try parse("pilotlight://extend?duration=15m") else { Issue.record("extend"); return }
+        #expect(seconds == 900)
+        guard case .toggle = try parse("PILOTLIGHT://Toggle") else { Issue.record("toggle"); return }
+    }
+
+    @Test func errors() {
+        #expect(throws: URLCommandError.wrongScheme) { try parse("https://on") }
+        #expect(throws: URLCommandError.unknownAction("explode")) { try parse("pilotlight://explode") }
+        #expect(throws: URLCommandError.badValue("duration", "soon")) { try parse("pilotlight://on?duration=soon") }
+        #expect(throws: URLCommandError.badValue("display", "maybe")) { try parse("pilotlight://on?display=maybe") }
+        #expect(throws: URLCommandError.badValue("id", "x")) { try parse("pilotlight://off?id=x") }
     }
 }

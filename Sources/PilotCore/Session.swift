@@ -1,22 +1,10 @@
 import Foundation
 
-/// A process pinned by pid and start time, so a recycled pid never keeps a session alive.
-public struct ProcessIdentity: Codable, Hashable, Sendable {
-    public var pid: Int32
-    public var startTime: TimeInterval
-    public var name: String
-
-    public init(pid: Int32, startTime: TimeInterval, name: String) {
-        self.pid = pid
-        self.startTime = startTime
-        self.name = name
-    }
-}
-
 public enum EndCondition: Codable, Hashable, Sendable {
     case indefinite
     case until(Date)
-    case process(ProcessIdentity)
+    /// Held by a connected client, such as `pilotlight run`; ends when that client disconnects.
+    case client(name: String)
     case app(bundleID: String, name: String)
     /// Ends once the file or folder at `path` stops changing for `idleSeconds`, or disappears.
     case fileActivity(path: String, idleSeconds: TimeInterval)
@@ -87,7 +75,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
         switch end {
         case .indefinite: return "Until turned off"
         case .until(let date): return "Until \(date.formatted(date: .omitted, time: .shortened))"
-        case .process(let process): return "While \(process.name) runs"
+        case .client(let name): return "While \(name) runs"
         case .app(_, let name): return "While \(name) is open"
         case .fileActivity(let path, _): return "While \((path as NSString).lastPathComponent) is changing"
         case .trigger(_, let name): return "Trigger: \(name)"
@@ -98,7 +86,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
 public enum EndReason: Codable, Hashable, Sendable {
     case stopped
     case expired
-    case processExited
+    case clientDisconnected
     case appQuit
     case fileIdle
     case triggerOff
@@ -116,7 +104,7 @@ public enum EndReason: Codable, Hashable, Sendable {
         switch self {
         case .stopped: "Turned off"
         case .expired: "Time is up"
-        case .processExited: "The process finished"
+        case .clientDisconnected: "The command finished"
         case .appQuit: "The app quit"
         case .fileIdle: "The file stopped changing"
         case .triggerOff: "The trigger no longer matches"

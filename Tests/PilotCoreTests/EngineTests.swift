@@ -3,11 +3,9 @@ import Testing
 @testable import PilotCore
 
 final class FakeProbe: SystemProbe {
-    var alive: Set<Int32> = []
     var apps: Set<String> = []
     var files: [String: FileSnapshot] = [:]
 
-    func isProcessAlive(_ process: ProcessIdentity) -> Bool { alive.contains(process.pid) }
     func isAppRunning(bundleID: String) -> Bool { apps.contains(bundleID) }
     func fileSnapshot(atPath path: String) -> FileSnapshot? { files[path] }
 }
@@ -26,7 +24,7 @@ let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     @Test func conditionalSessionsCoexistWithPrimary() {
         var engine = SessionEngine()
         engine.start(.duration(3600, from: t0, source: .menu), now: t0)
-        engine.start(SessionRequest(end: .process(.init(pid: 7, startTime: 1, name: "make")), source: .cli), now: t0)
+        engine.start(SessionRequest(end: .client(name: "make"), source: .cli), now: t0)
         engine.start(SessionRequest(end: .app(bundleID: "com.x", name: "X"), source: .cli), now: t0)
         #expect(engine.sessions.count == 3)
     }
@@ -41,22 +39,20 @@ let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(engine.primary?.request.source == .menu)
     }
 
-    @Test func endsOnDeadlineProcessAndApp() {
+    @Test func endsOnDeadlineAndAppQuitButNotClientSessions() {
         var engine = SessionEngine()
         let probe = FakeProbe()
-        probe.alive = [7]
         probe.apps = ["com.x"]
         engine.start(.duration(60, from: t0, source: .menu), now: t0)
-        engine.start(SessionRequest(end: .process(.init(pid: 7, startTime: 1, name: "make")), source: .cli), now: t0)
+        engine.start(SessionRequest(end: .client(name: "make"), source: .cli), now: t0)
         engine.start(SessionRequest(end: .app(bundleID: "com.x", name: "X"), source: .cli), now: t0)
 
         #expect(engine.evaluate(now: t0.addingTimeInterval(59), probe: probe).isEmpty)
         #expect(engine.evaluate(now: t0.addingTimeInterval(60), probe: probe).map(\.reason) == [.expired])
-        probe.alive = []
         probe.apps = []
-        let ended = engine.evaluate(now: t0.addingTimeInterval(61), probe: probe).map(\.reason)
-        #expect(Set(ended.map { "\($0)" }) == ["processExited", "appQuit"])
-        #expect(engine.sessions.isEmpty)
+        #expect(engine.evaluate(now: t0.addingTimeInterval(61), probe: probe).map(\.reason) == [.appQuit])
+        #expect(engine.sessions.map(\.end) == [.client(name: "make")])
+        #expect(!engine.needsPolling)
     }
 
     @Test func fileActivityEndsAfterIdleOrRemoval() {

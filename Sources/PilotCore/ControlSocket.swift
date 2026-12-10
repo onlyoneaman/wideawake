@@ -6,6 +6,7 @@ public enum ControlSocketError: Error, CustomStringConvertible, Equatable {
     case pathTooLong(String)
     case system(String, Int32)
     case badReply
+    case refused(String)
 
     public var description: String {
         switch self {
@@ -13,6 +14,7 @@ public enum ControlSocketError: Error, CustomStringConvertible, Equatable {
         case .pathTooLong(let path): "Socket path is too long for macOS: \(path)"
         case .system(let call, let code): "\(call) failed: \(String(cString: strerror(code)))"
         case .badReply: "Pilot Light sent a reply this CLI can't read. Update both to the same version."
+        case .refused(let message): message
         }
     }
 }
@@ -82,16 +84,20 @@ enum UnixSocket {
 /// Accepts one JSON request per connection from processes owned by the same user.
 public final class ControlServer: @unchecked Sendable {
     public typealias Handler = @Sendable (ControlRequest) async -> ControlResponse
+    public typealias HoldEnded = @Sendable (UUID) -> Void
 
     private let path: String
     private let handler: Handler
+    private let holdEnded: HoldEnded
+    private var holds: [Int32: DispatchSourceRead] = [:]
     private let queue = DispatchQueue(label: "pilotlight.control")
     private var listenFD: Int32 = -1
     private var source: DispatchSourceRead?
 
-    public init(path: String = PilotLightIDs.controlSocketPath, handler: @escaping Handler) {
+    public init(path: String = PilotLightIDs.controlSocketPath, handler: @escaping Handler, holdEnded: @escaping HoldEnded = { _ in }) {
         self.path = path
         self.handler = handler
+        self.holdEnded = holdEnded
     }
 
     deinit { stop() }
@@ -130,6 +136,10 @@ public final class ControlServer: @unchecked Sendable {
     }
 
     public func stop() {
+        queue.sync {
+            for hold in holds.values { hold.cancel() }
+            holds.removeAll()
+        }
         source?.cancel()
         source = nil
         if listenFD >= 0 { unlink(path) }
@@ -146,19 +156,23 @@ public final class ControlServer: @unchecked Sendable {
                 close(client)
                 continue
             }
+            // BSD sockets inherit O_NONBLOCK from the listener; this connection is served with blocking reads.
+            _ = fcntl(client, F_SETFL, fcntl(client, F_GETFL) & ~O_NONBLOCK)
             UnixSocket.setTimeout(client, seconds: 5)
             let handler = handler
-            DispatchQueue.global(qos: .userInitiated).async {
-                Self.serve(client, handler: handler)
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                self?.serve(client, handler: handler)
             }
         }
     }
 
-    private static func serve(_ client: Int32, handler: @escaping Handler) {
+    private func serve(_ client: Int32, handler: @escaping Handler) {
         let response: ControlResponse
+        var isHold = false
         do {
             let data = try UnixSocket.readLine(client)
             let request = try ControlCoding.decoder.decode(ControlRequest.self, from: data)
+            if case .hold = request { isHold = true }
             let box = ResponseBox()
             let done = DispatchSemaphore(value: 0)
             Task {
@@ -170,10 +184,31 @@ public final class ControlServer: @unchecked Sendable {
         } catch {
             response = .failure("Bad request: \(error)")
         }
-        if let data = try? ControlCoding.encoder.encode(response) {
-            try? UnixSocket.writeAll(client, data)
+        let sent = (try? UnixSocket.writeAll(client, ControlCoding.encoder.encode(response))) != nil
+        if isHold, sent, response.error == nil, let id = response.session?.id {
+            queue.async { self.watchHold(client, sessionID: id) }
+        } else {
+            close(client)
+            if isHold, let id = response.session?.id { holdEnded(id) }
         }
-        close(client)
+    }
+
+    /// A hold ends when the client closes its end: the command finished, was killed, or crashed.
+    private func watchHold(_ client: Int32, sessionID: UUID) {
+        _ = fcntl(client, F_SETFL, fcntl(client, F_GETFL) | O_NONBLOCK)
+        let source = DispatchSource.makeReadSource(fileDescriptor: client, queue: queue)
+        let holdEnded = holdEnded
+        source.setEventHandler { [weak self, weak source] in
+            var byte: UInt8 = 0
+            let count = read(client, &byte, 1)
+            if count > 0 || (count < 0 && (errno == EAGAIN || errno == EINTR)) { return }
+            source?.cancel()
+            self?.holds[client] = nil
+            holdEnded(sessionID)
+        }
+        source.setCancelHandler { close(client) }
+        holds[client] = source
+        source.resume()
     }
 }
 
@@ -183,23 +218,103 @@ private final class ResponseBox: @unchecked Sendable {
 
 public enum ControlClient {
     public static func send(_ request: ControlRequest, path: String = PilotLightIDs.controlSocketPath, timeoutSeconds: Int = 5) throws -> ControlResponse {
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw ControlSocketError.system("socket", errno) }
+        let fd = try connect(path: path, timeoutSeconds: timeoutSeconds)
         defer { close(fd) }
-        UnixSocket.setTimeout(fd, seconds: timeoutSeconds)
-        var address = try UnixSocket.address(path)
-        let connected = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
-        }
-        guard connected == 0 else {
-            if errno == ENOENT || errno == ECONNREFUSED { throw ControlSocketError.appNotRunning }
-            throw ControlSocketError.system("connect", errno)
-        }
         try UnixSocket.writeAll(fd, ControlCoding.encoder.encode(request))
         let reply = try UnixSocket.readLine(fd)
         guard let response = try? ControlCoding.decoder.decode(ControlResponse.self, from: reply) else {
             throw ControlSocketError.badReply
         }
         return response
+    }
+
+    static func connect(path: String, timeoutSeconds: Int) throws -> Int32 {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw ControlSocketError.system("socket", errno) }
+        UnixSocket.setTimeout(fd, seconds: timeoutSeconds)
+        do {
+            var address = try UnixSocket.address(path)
+            let connected = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+            }
+            guard connected == 0 else {
+                if errno == ENOENT || errno == ECONNREFUSED { throw ControlSocketError.appNotRunning }
+                throw ControlSocketError.system("connect", errno)
+            }
+            return fd
+        } catch {
+            close(fd)
+            throw error
+        }
+    }
+}
+
+/// A session kept alive by an open connection. Releasing it, or this process exiting, ends the session.
+public final class HeldSession: @unchecked Sendable {
+    public let session: Session
+    private let fd: Int32
+    private let lock = NSLock()
+    private var source: DispatchSourceRead?
+    private var released = false
+
+    init(session: Session, fd: Int32) {
+        self.session = session
+        self.fd = fd
+    }
+
+    deinit { release() }
+
+    /// Calls `handler` once if the app closes the connection first, for example because it quit.
+    public func onDrop(queue: DispatchQueue = .global(), _ handler: @escaping @Sendable () -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !released, source == nil else { return }
+        _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
+        let fd = fd
+        source.setEventHandler { [weak self, weak source] in
+            var byte: UInt8 = 0
+            let count = read(fd, &byte, 1)
+            if count > 0 || (count < 0 && (errno == EAGAIN || errno == EINTR)) { return }
+            source?.cancel()
+            guard let self, !self.lock.withLock({ self.released }) else { return }
+            handler()
+        }
+        source.setCancelHandler { close(fd) }
+        self.source = source
+        source.resume()
+    }
+
+    public func release() {
+        lock.lock()
+        guard !released else {
+            lock.unlock()
+            return
+        }
+        released = true
+        let source = source
+        lock.unlock()
+        if let source {
+            source.cancel()
+        } else {
+            close(fd)
+        }
+    }
+}
+
+extension ControlClient {
+    public static func hold(_ request: SessionRequest, path: String = PilotLightIDs.controlSocketPath) throws -> HeldSession {
+        let fd = try connect(path: path, timeoutSeconds: 5)
+        do {
+            try UnixSocket.writeAll(fd, ControlCoding.encoder.encode(ControlRequest.hold(request)))
+            let reply = try UnixSocket.readLine(fd)
+            guard let response = try? ControlCoding.decoder.decode(ControlResponse.self, from: reply) else { throw ControlSocketError.badReply }
+            if let error = response.error { throw ControlSocketError.refused(error) }
+            guard let session = response.session else { throw ControlSocketError.badReply }
+            return HeldSession(session: session, fd: fd)
+        } catch {
+            close(fd)
+            throw error
+        }
     }
 }

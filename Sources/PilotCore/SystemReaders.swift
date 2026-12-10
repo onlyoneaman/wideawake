@@ -28,6 +28,19 @@ public enum PowerSourceReader {
     }
 }
 
+/// A process pinned by pid and start time, so a recycled pid is never mistaken for it.
+public struct ProcessIdentity: Codable, Hashable, Sendable {
+    public var pid: Int32
+    public var startTime: TimeInterval
+    public var name: String
+
+    public init(pid: Int32, startTime: TimeInterval, name: String) {
+        self.pid = pid
+        self.startTime = startTime
+        self.name = name
+    }
+}
+
 public enum ProcessInspector {
     public static func identity(of pid: Int32) -> ProcessIdentity? {
         var info = proc_bsdinfo()
@@ -112,7 +125,6 @@ public struct LiveSystemProbe: SystemProbe {
         self.runningBundleIDs = runningBundleIDs
     }
 
-    public func isProcessAlive(_ process: ProcessIdentity) -> Bool { ProcessInspector.isAlive(process) }
     public func isAppRunning(bundleID: String) -> Bool { runningBundleIDs().contains(bundleID) }
     public func fileSnapshot(atPath path: String) -> FileSnapshot? { FileActivityReader.snapshot(atPath: path) }
 }

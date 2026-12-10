@@ -1,0 +1,4 @@
+// Copy to Config/Local.xcconfig. Lid-closed mode needs a team-signed build:
+// the helper only accepts an app signed by the same team as itself.
+DEVELOPMENT_TEAM = ABCDE12345
+CODE_SIGN_IDENTITY = Apple Development

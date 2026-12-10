@@ -1,0 +1,69 @@
+import Foundation
+
+public enum URLCommandError: Error, Equatable, CustomStringConvertible {
+    case wrongScheme
+    case unknownAction(String)
+    case badValue(String, String)
+
+    public var description: String {
+        switch self {
+        case .wrongScheme: "Not a pilotlight:// link."
+        case .unknownAction(let action): "Unknown action \"\(action)\". Use on, off, toggle or extend."
+        case .badValue(let key, let value): "Can't read \(key)=\(value)."
+        }
+    }
+}
+
+/// `pilotlight://on?duration=2h&display=1&lid=1&label=Render`, `pilotlight://on?until=18:30`,
+/// `pilotlight://off`, `pilotlight://off?all=1`, `pilotlight://toggle?duration=1h`, `pilotlight://extend?duration=15m`.
+public enum URLCommand {
+    public static func parse(_ url: URL, now: Date = Date()) throws -> ControlRequest {
+        guard url.scheme?.lowercased() == PilotLightIDs.urlScheme else { throw URLCommandError.wrongScheme }
+        let action = (url.host ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).lowercased()
+        var query: [String: String] = [:]
+        for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [] {
+            query[item.name.lowercased()] = item.value ?? ""
+        }
+
+        func flag(_ key: String) throws -> Bool {
+            guard let value = query[key]?.lowercased() else { return false }
+            switch value {
+            case "", "1", "true", "yes", "on": return true
+            case "0", "false", "no", "off": return false
+            default: throw URLCommandError.badValue(key, value)
+            }
+        }
+
+        func request() throws -> SessionRequest {
+            let options = SessionOptions(keepDisplayOn: try flag("display"), lidClosed: try flag("lid"))
+            let label = query["label"].flatMap { $0.isEmpty ? nil : $0 }
+            if let until = query["until"] {
+                guard let date = TimeOfDayParser.nextOccurrence(of: until, after: now) else { throw URLCommandError.badValue("until", until) }
+                return SessionRequest(end: .until(date), options: options, source: .url, label: label)
+            }
+            if let duration = query["duration"] {
+                guard let seconds = try? DurationParser.parse(duration) else { throw URLCommandError.badValue("duration", duration) }
+                return .duration(seconds, from: now, options: options, source: .url, label: label)
+            }
+            return SessionRequest(end: .indefinite, options: options, source: .url, label: label)
+        }
+
+        switch action {
+        case "on", "start": return .start(try request())
+        case "toggle": return .toggle(try request())
+        case "off", "stop":
+            if try flag("all") { return .stopAll }
+            if let id = query["id"] {
+                guard let uuid = UUID(uuidString: id) else { throw URLCommandError.badValue("id", id) }
+                return .stop(id: uuid)
+            }
+            return .stopPrimary
+        case "extend":
+            guard let duration = query["duration"], let seconds = try? DurationParser.parse(duration) else {
+                throw URLCommandError.badValue("duration", query["duration"] ?? "")
+            }
+            return .extend(seconds: seconds)
+        default: throw URLCommandError.unknownAction(action)
+        }
+    }
+}

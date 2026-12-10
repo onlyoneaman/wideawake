@@ -31,6 +31,10 @@ import Testing
 
         #expect(try ControlClient.send(.stopAll, path: path).error == "unsupported")
 
+        for _ in 0..<50 {
+            #expect(try ControlClient.send(.status, path: path).status != nil)
+        }
+
         let attributes = try FileManager.default.attributesOfItem(atPath: path)
         #expect((attributes[.posixPermissions] as? Int) == 0o600)
     }
@@ -72,5 +76,53 @@ import Testing
 
     @Test func namesRootProcesses() {
         #expect(ProcessInspector.name(of: 1) == "launchd")
+    }
+}
+
+@Suite struct HoldTests {
+    final class Ended: @unchecked Sendable {
+        private let lock = NSLock()
+        private var ids: [UUID] = []
+        func add(_ id: UUID) { lock.withLock { ids.append(id) } }
+        var all: [UUID] { lock.withLock { ids } }
+    }
+
+    func waitUntil(_ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(2)
+        while !condition(), Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
+    }
+
+    @Test func sessionEndsWhenClientReleasesOrServerStops() throws {
+        let path = "/tmp/pl-\(UUID().uuidString.prefix(8))/c.sock"
+        let ended = Ended()
+        let server = ControlServer(path: path, handler: { request in
+            guard case .hold(let request) = request else { return .failure("hold only") }
+            return ControlResponse(session: Session(request: request, startedAt: t0))
+        }, holdEnded: { ended.add($0) })
+        try server.start()
+
+        let first = try ControlClient.hold(SessionRequest(end: .client(name: "a"), source: .cli), path: path)
+        let second = try ControlClient.hold(SessionRequest(end: .client(name: "b"), source: .cli), path: path)
+        #expect(ended.all.isEmpty)
+
+        first.release()
+        waitUntil { ended.all.count == 1 }
+        #expect(ended.all == [first.session.id])
+
+        let dropped = DispatchSemaphore(value: 0)
+        second.onDrop { dropped.signal() }
+        server.stop()
+        #expect(dropped.wait(timeout: .now() + 2) == .success)
+        second.release()
+    }
+
+    @Test func refusedHoldThrows() throws {
+        let path = "/tmp/pl-\(UUID().uuidString.prefix(8))/c.sock"
+        let server = ControlServer(path: path) { _ in .failure("nope") }
+        try server.start()
+        defer { server.stop() }
+        #expect(throws: ControlSocketError.refused("nope")) {
+            try ControlClient.hold(SessionRequest(end: .client(name: "a"), source: .cli), path: path)
+        }
     }
 }

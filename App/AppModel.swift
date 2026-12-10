@@ -1,0 +1,232 @@
+import AppKit
+import Observation
+import os
+import PilotCore
+import ServiceManagement
+
+@MainActor
+@Observable
+final class AppModel {
+    /// For App Intents, which run inside this process but are created by the system.
+    static var shared: AppModel?
+
+    let coordinator: Coordinator
+    /// nil in the App Store edition, which may not install a root helper.
+    let lidHelper: LidHelperClient?
+    let appVersion: String
+
+    var settings: AppSettings {
+        didSet {
+            guard settings != oldValue else { return }
+            SettingsStore.save(settings)
+            applySettings(previous: oldValue)
+        }
+    }
+
+    /// Options for the next session started from the menu. Changing them also updates the running main session.
+    private(set) var nextOptions: SessionOptions
+    private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+
+    @ObservationIgnored private let notifier = Notifier()
+    @ObservationIgnored private let hotKey = HotKey()
+    @ObservationIgnored private let events = SystemEvents()
+    @ObservationIgnored private var controlServer: ControlServer?
+    @ObservationIgnored private var keepSavedSessionsOnQuit = true
+    @ObservationIgnored private let log = Logger(subsystem: PilotLightIDs.appBundleID, category: "app")
+
+    init() {
+        let settings = SettingsStore.load()
+        self.settings = settings
+        self.nextOptions = SessionOptions(keepDisplayOn: settings.keepDisplayOnByDefault, lidClosed: settings.lidClosedByDefault)
+        self.appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        #if APP_STORE
+        let lidHelper: LidHelperClient? = nil
+        #else
+        let lidHelper: LidHelperClient? = LidHelperClient()
+        #endif
+        self.lidHelper = lidHelper
+
+        let probe = LiveSystemProbe(runningBundleIDs: AppModel.runningBundleIDs)
+        let environment = CoordinatorEnvironment(
+            now: Date.init,
+            power: PowerSourceReader.snapshot,
+            thermal: { ThermalLevel(ProcessInfo.processInfo.thermalState) },
+            probe: probe,
+            triggerContext: { now, power in
+                TriggerContext(now: now, runningBundleIDs: AppModel.runningBundleIDs(), power: power,
+                               externalDisplayCount: DisplayReader.externalDisplayCount(),
+                               mountedVolumeNames: VolumeReader.mountedVolumeNames())
+            }
+        )
+        coordinator = Coordinator(environment: environment, assertions: PowerAssertions(), lid: lidHelper,
+                                  safety: settings.safety, rules: settings.triggers)
+        coordinator.displaySleepsWhenLocked = settings.lockBehavior == .letScreenSleep
+    }
+
+    func start() {
+        coordinator.onEvent = { [weak self] event in
+            guard let self, self.settings.notifyWhenSessionsEndOnTheirOwn else { return }
+            self.notifier.handle(event)
+        }
+        coordinator.onSessionsChanged = { sessions in SettingsStore.saveSessions(sessions) }
+        if lidHelper == nil { nextOptions.lidClosed = false }
+
+        if settings.restoreSessions {
+            coordinator.restore(SettingsStore.loadSessions())
+        } else {
+            SettingsStore.saveSessions([])
+            coordinator.refresh()
+        }
+
+        events.onChange = { [weak self] in self?.coordinator.refresh() }
+        events.onLockChange = { [weak self] locked in self?.screenLockChanged(locked) }
+        events.onLidChange = { [weak self] closed in self?.lidChanged(closed: closed) }
+        events.onPowerOff = { [weak self] in self?.keepSavedSessionsOnQuit = true }
+        events.start()
+
+        registerHotKey()
+        startControlServer()
+    }
+
+    // MARK: Menu actions
+
+    func start(minutes: Int) {
+        coordinator.start(.duration(TimeInterval(minutes * 60), options: nextOptions, source: .menu))
+    }
+
+    func startIndefinite() {
+        coordinator.start(SessionRequest(end: .indefinite, options: nextOptions, source: .menu))
+    }
+
+    func start(until date: Date) {
+        coordinator.start(SessionRequest(end: .until(date), options: nextOptions, source: .menu))
+    }
+
+    func start(whileAppIsOpen app: NSRunningApplication) {
+        guard let bundleID = app.bundleIdentifier else { return }
+        let name = app.localizedName ?? bundleID
+        coordinator.start(SessionRequest(end: .app(bundleID: bundleID, name: name), options: nextOptions, source: .menu))
+    }
+
+    func start(watching url: URL, idleMinutes: Int = 2) {
+        coordinator.start(SessionRequest(end: .fileActivity(path: url.path, idleSeconds: TimeInterval(idleMinutes * 60)), options: nextOptions, source: .menu))
+    }
+
+    func toggleMain() {
+        coordinator.toggle(SessionRequest(end: .indefinite, options: nextOptions, source: .menu))
+    }
+
+    func setKeepDisplayOn(_ on: Bool) {
+        nextOptions.keepDisplayOn = on
+        updateMainSessionOptions()
+    }
+
+    func setLidClosed(_ on: Bool) {
+        nextOptions.lidClosed = on
+        updateMainSessionOptions()
+    }
+
+    private func updateMainSessionOptions() {
+        guard let primary = coordinator.primary else { return }
+        coordinator.updateOptions(id: primary.id, options: nextOptions)
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            log.error("Launch at login change failed: \(error.localizedDescription, privacy: .public)")
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func quit() {
+        keepSavedSessionsOnQuit = false
+        NSApp.terminate(nil)
+    }
+
+    func prepareForTermination() async {
+        if !keepSavedSessionsOnQuit { SettingsStore.saveSessions([]) }
+        controlServer?.stop()
+        await coordinator.shutdown()
+    }
+
+    // MARK: Automation
+
+    func handle(url: URL) {
+        do {
+            let request = try URLCommand.parse(url)
+            let response = coordinator.handle(request, appVersion: appVersion)
+            if let error = response.error { log.notice("URL command refused: \(error, privacy: .public)") }
+        } catch {
+            log.error("Bad URL \(url.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func startControlServer() {
+        let server = ControlServer(handler: { request in
+            await MainActor.run {
+                guard let model = AppModel.shared else { return .failure("Pilot Light is starting up.") }
+                return model.coordinator.handle(request, appVersion: model.appVersion)
+            }
+        }, holdEnded: { id in
+            Task { @MainActor in AppModel.shared?.coordinator.end(id: id, reason: .clientDisconnected) }
+        })
+        do {
+            try server.start()
+            controlServer = server
+        } catch {
+            log.error("Control socket failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func registerHotKey() {
+        hotKey.register(settings.hotKey) { [weak self] in
+            guard let self else { return }
+            self.coordinator.toggle(SessionRequest(end: .indefinite, options: self.nextOptions, source: .hotkey))
+        }
+    }
+
+    // MARK: System events
+
+    private func screenLockChanged(_ locked: Bool) {
+        coordinator.screenLocked = locked
+        if locked, settings.lockBehavior == .endSessions { coordinator.stopAll() }
+    }
+
+    /// With the lid shut the built-in screen can stay lit, which wastes battery and heats the Mac.
+    /// Sleeping the display also locks the Mac if the user requires a password after display sleep.
+    private func lidChanged(closed: Bool) {
+        coordinator.refresh()
+        guard closed, coordinator.lidState == .active, DisplayReader.externalDisplayCount() == 0 else { return }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["displaysleepnow"]
+        try? process.run()
+    }
+
+    private func applySettings(previous: AppSettings) {
+        if settings.safety != previous.safety { coordinator.safetySettings = settings.safety }
+        if settings.triggers != previous.triggers { coordinator.triggerRules = settings.triggers }
+        if settings.lockBehavior != previous.lockBehavior {
+            coordinator.displaySleepsWhenLocked = settings.lockBehavior == .letScreenSleep
+        }
+        if settings.hotKey != previous.hotKey { registerHotKey() }
+        if settings.keepDisplayOnByDefault != previous.keepDisplayOnByDefault, coordinator.primary == nil {
+            nextOptions.keepDisplayOn = settings.keepDisplayOnByDefault
+        }
+        if settings.lidClosedByDefault != previous.lidClosedByDefault, coordinator.primary == nil {
+            nextOptions.lidClosed = settings.lidClosedByDefault
+        }
+    }
+
+    nonisolated static func runningBundleIDs() -> Set<String> {
+        Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    }
+
+    static func userApps() -> [NSRunningApplication] {
+        NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != PilotLightIDs.appBundleID }
+            .sorted { ($0.localizedName ?? "").localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
+    }
+}

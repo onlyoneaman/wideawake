@@ -100,8 +100,7 @@ final class Harness {
 
     @Test func toggleWithOnlyConditionalSessionsStopsThem() {
         let h = Harness()
-        h.probe.alive = [9]
-        h.coordinator.start(SessionRequest(end: .process(.init(pid: 9, startTime: 1, name: "x")), source: .cli))
+        h.coordinator.start(SessionRequest(end: .client(name: "make"), source: .cli))
         #expect(h.coordinator.toggle(SessionRequest(end: .indefinite, source: .hotkey)) == nil)
         #expect(h.coordinator.sessions.isEmpty)
     }
