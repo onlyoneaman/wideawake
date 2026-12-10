@@ -75,7 +75,8 @@ public enum ProcessInspector {
     public static func displayName(of pid: Int32) -> String? {
         var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
         guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return name(of: pid) }
-        return displayName(forExecutableAt: String(cString: buffer)) ?? name(of: pid)
+        let path = String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        return displayName(forExecutableAt: path) ?? name(of: pid)
     }
 
     static func displayName(forExecutableAt path: String) -> String? {

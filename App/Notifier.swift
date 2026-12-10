@@ -52,20 +52,17 @@ final class Notifier {
     }
 
     private func post(title: String, body: String) {
-        let center = UNUserNotificationCenter.current()
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-        if authorized == true {
-            center.add(request)
-            return
-        }
-        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-            Task { @MainActor in
-                self.authorized = granted
-                if granted { center.add(request) }
+        Task {
+            let center = UNUserNotificationCenter.current()
+            if authorized == nil {
+                authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
             }
+            guard authorized == true else { return }
+            try? await center.add(request)
         }
     }
 }
