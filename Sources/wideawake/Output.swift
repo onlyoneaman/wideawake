@@ -13,7 +13,7 @@ enum Output {
         var parts = [session.summary]
         if let remaining = session.remaining(at: now) { parts.append("\(RemainingFormatter.string(for: remaining)) left") }
         if session.options.keepDisplayOn { parts.append("screen on") }
-        if session.options.lidClosed { parts.append("lid closed") }
+        if session.options.lidClosed { parts.append("lid-closed mode") }
         parts.append("from \(session.request.source.rawValue)")
         return "\(session.id.uuidString.prefix(8).lowercased())  " + parts.joined(separator: " · ")
     }

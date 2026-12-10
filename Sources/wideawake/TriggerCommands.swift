@@ -55,7 +55,7 @@ struct Triggers: ParsableCommand {
                     let active = sessions.contains { $0.end.triggerRuleID == rule.id }
                     var flags = [rule.enabled ? (active ? "active" : "on") : "off"]
                     if rule.options.keepDisplayOn { flags.append("screen on") }
-                    if rule.options.lidClosed { flags.append("lid closed") }
+                    if rule.options.lidClosed { flags.append("lid-closed mode") }
                     print("\(rule.id.uuidString.prefix(8).lowercased())  \(rule.name) [\(flags.joined(separator: ", "))]")
                     print("          while " + rule.conditions.map(\.description).joined(separator: " and "))
                 }
