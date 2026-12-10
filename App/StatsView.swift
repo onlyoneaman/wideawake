@@ -22,10 +22,14 @@ struct StatsSummary: View {
     }
 
     private func summary(_ stats: UsageStats) -> String {
-        var text = "Kept this Mac awake for \(RemainingFormatter.string(for: stats.awakeSeconds))"
-        if stats.lidClosedSeconds >= 60 { text += ", \(RemainingFormatter.string(for: stats.lidClosedSeconds)) of it with the lid closed" }
-        text += ", over \(stats.sessions) session\(stats.sessions == 1 ? "" : "s") since \(stats.since.formatted(date: .abbreviated, time: .omitted))."
-        if stats.longestSessionSeconds >= 60 { text += "\nLongest session: \(RemainingFormatter.string(for: stats.longestSessionSeconds))." }
+        let awake = Localized.duration(stats.awakeSeconds)
+        let since = stats.since.formatted(date: .abbreviated, time: .omitted)
+        var text = if stats.lidClosedSeconds >= 60 {
+            String(localized: "Kept this Mac awake for \(awake), \(Localized.duration(stats.lidClosedSeconds)) of it with the lid closed, over \(stats.sessions) sessions since \(since).")
+        } else {
+            String(localized: "Kept this Mac awake for \(awake), over \(stats.sessions) sessions since \(since).")
+        }
+        if stats.longestSessionSeconds >= 60 { text += "\n" + String(localized: "Longest session: \(Localized.duration(stats.longestSessionSeconds)).") }
         return text
     }
 }

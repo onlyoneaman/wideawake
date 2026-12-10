@@ -8,7 +8,7 @@ extension Color {
 
 /// A round Control Center style toggle with its name, state and an optional shortcut below.
 struct ToggleTile: View {
-    let title: String
+    let title: LocalizedStringKey
     let state: String
     let symbol: String
     let isOn: Bool
@@ -37,6 +37,7 @@ struct ToggleTile: View {
                     }
                 }
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -63,7 +64,7 @@ struct TilesRow: View {
                            isOn: coordinator.isAwake, shortcut: model.settings.hotKey?.display, action: model.toggleMain)
             }
             if coordinator.managedPolicy.allowKeepScreenOn {
-                ToggleTile(title: "Screen On", state: model.nextOptions.keepDisplayOn ? "On" : "Off", symbol: "display",
+                ToggleTile(title: "Screen On", state: model.nextOptions.keepDisplayOn ? String(localized: "On") : String(localized: "Off"), symbol: "display",
                            isOn: model.nextOptions.keepDisplayOn) { model.setKeepDisplayOn(!model.nextOptions.keepDisplayOn) }
             }
             if let helper = model.lidHelper, coordinator.managedPolicy.allowLidClosedMode {
@@ -80,18 +81,18 @@ struct TilesRow: View {
     }
 
     private func awakeState(at now: Date) -> String {
-        guard let session = coordinator.primary ?? coordinator.sessions.first else { return "Off" }
-        if let remaining = session.remaining(at: now) { return RemainingFormatter.string(for: remaining) }
-        return "On"
+        guard let session = coordinator.primary ?? coordinator.sessions.first else { return String(localized: "Off") }
+        if let remaining = session.remaining(at: now) { return Localized.duration(remaining) }
+        return String(localized: "On")
     }
 
     private func lidState(_ helper: LidHelperClient) -> String {
         switch helper.availability {
         case .ready:
-            if case .paused = coordinator.lidState { return "Paused" }
-            return model.nextOptions.lidClosed ? "On" : "Off"
-        case .needsApproval: return "Approve"
-        case .notInstalled, .failed: return "Set Up"
+            if case .paused = coordinator.lidState { return String(localized: "Paused") }
+            return model.nextOptions.lidClosed ? String(localized: "On") : String(localized: "Off")
+        case .needsApproval: return String(localized: "Approve")
+        case .notInstalled, .failed: return String(localized: "Set Up")
         }
     }
 }

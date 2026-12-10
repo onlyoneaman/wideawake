@@ -73,12 +73,12 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     public var summary: String {
         if let label = request.label, !label.isEmpty { return label }
         switch end {
-        case .indefinite: return "Until turned off"
-        case .until(let date): return "Until \(date.formatted(date: .omitted, time: .shortened))"
-        case .client(let name): return "While \(name) runs"
-        case .app(_, let name): return "While \(name) is open"
-        case .fileActivity(let path, _): return "While \((path as NSString).lastPathComponent) is changing"
-        case .trigger(_, let name): return "Trigger: \(name)"
+        case .indefinite: return String(localized: "Until turned off")
+        case .until(let date): return String(localized: "Until \(date.formatted(date: .omitted, time: .shortened))")
+        case .client(let name): return String(localized: "While \(name) runs")
+        case .app(_, let name): return String(localized: "While \(name) is open")
+        case .fileActivity(let path, _): return String(localized: "While \((path as NSString).lastPathComponent) is changing")
+        case .trigger(_, let name): return String(localized: "Trigger: \(name)")
         }
     }
 }
@@ -102,13 +102,13 @@ public enum EndReason: Codable, Hashable, Sendable {
 
     public var description: String {
         switch self {
-        case .stopped: "Turned off"
-        case .expired: "Time is up"
-        case .clientDisconnected: "The command finished"
-        case .appQuit: "The app quit"
-        case .fileIdle: "The file stopped changing"
-        case .triggerOff: "The trigger no longer matches"
-        case .replaced: "Replaced by a new session"
+        case .stopped: String(localized: "Turned off")
+        case .expired: String(localized: "Time is up")
+        case .clientDisconnected: String(localized: "The command finished")
+        case .appQuit: String(localized: "The app quit")
+        case .fileIdle: String(localized: "The file stopped changing")
+        case .triggerOff: String(localized: "The trigger no longer matches")
+        case .replaced: String(localized: "Replaced by a new session")
         case .safety(let reason): reason.description
         }
     }
@@ -122,10 +122,16 @@ public enum SafetyReason: Codable, Hashable, Sendable {
 
     public var description: String {
         switch self {
-        case .batteryFloor(let percent): "Battery fell to \(percent)%"
-        case .lidBatteryFloor(let percent): "Lid-closed mode paused: battery at \(percent)%"
-        case .lidNeedsPower: "Lid-closed mode paused: unplugged from power"
-        case .thermal(let level): "Lid-closed mode paused: Mac is running \(level.description)"
+        case .batteryFloor(let percent): String(localized: "Battery fell to \(percent)%")
+        case .lidBatteryFloor(let percent): String(localized: "Lid-closed mode paused: battery at \(percent)%")
+        case .lidNeedsPower: String(localized: "Lid-closed mode paused: unplugged from power")
+        case .thermal(let level):
+            switch level {
+            case .nominal: String(localized: "Lid-closed mode paused: Mac is running cool")
+            case .fair: String(localized: "Lid-closed mode paused: Mac is running warm")
+            case .serious: String(localized: "Lid-closed mode paused: Mac is running hot")
+            case .critical: String(localized: "Lid-closed mode paused: Mac is running very hot")
+            }
         }
     }
 }
@@ -147,10 +153,10 @@ public enum ThermalLevel: Int, Codable, Comparable, Sendable, CaseIterable {
 
     public var description: String {
         switch self {
-        case .nominal: "cool"
-        case .fair: "warm"
-        case .serious: "hot"
-        case .critical: "very hot"
+        case .nominal: String(localized: "cool")
+        case .fair: String(localized: "warm")
+        case .serious: String(localized: "hot")
+        case .critical: String(localized: "very hot")
         }
     }
 }

@@ -9,7 +9,7 @@ struct ExtendRow: View {
         HStack(spacing: 6) {
             Text("Add").font(.caption.weight(.medium)).foregroundStyle(.secondary).padding(.leading, 8)
             ForEach([15, 30, 60], id: \.self) { minutes in
-                Button("+\(PresetFormatter.label(minutes))") { model.coordinator.extendPrimary(by: TimeInterval(minutes * 60)) }
+                Button("+" + PresetFormatter.spoken(minutes)) { model.coordinator.extendPrimary(by: TimeInterval(minutes * 60)) }
                     .buttonStyle(ChipStyle())
             }
         }
@@ -81,12 +81,12 @@ struct SessionRow: View {
     private func detail(at now: Date) -> String {
         var parts: [String] = []
         if let remaining = session.remaining(at: now) {
-            parts.append("\(RemainingFormatter.string(for: remaining)) left")
+            parts.append(String(localized: "\(Localized.duration(remaining)) left"))
         } else {
-            parts.append("since \(session.startedAt.formatted(date: .omitted, time: .shortened))")
+            parts.append(String(localized: "since \(session.startedAt.formatted(date: .omitted, time: .shortened))"))
         }
-        if session.request.source == .cli { parts.append("from Terminal") }
-        if session.request.source == .agent { parts.append("from an AI agent") }
+        if session.request.source == .cli { parts.append(String(localized: "from Terminal")) }
+        if session.request.source == .agent { parts.append(String(localized: "from an AI agent")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -108,9 +108,10 @@ struct NoticeView: View {
         VStack(alignment: .leading, spacing: 6) {
             switch coordinator.lidState {
             case .paused(let reason):
-                notice(reason.description + ". Closing the lid will put the Mac to sleep.", symbol: "pause.circle")
+                notice(String(localized: "\(reason.description). Closing the lid will put the Mac to sleep."), symbol: "pause.circle")
             case .unavailable(let message) where model.lidHelper?.availability == .ready:
-                notice(message, symbol: "exclamationmark.triangle")
+                // The coordinator stores this message in English; it is also a key in the catalog.
+                notice(String(localized: String.LocalizationValue(message)), symbol: "exclamationmark.triangle")
             default:
                 EmptyView()
             }

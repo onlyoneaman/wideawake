@@ -27,7 +27,7 @@ final class LidHelperClient: LidControlling {
         case .enabled: availability = .ready
         case .requiresApproval: availability = .needsApproval
         case .notRegistered, .notFound: availability = .notInstalled
-        @unknown default: availability = .failed("Unknown helper state.")
+        @unknown default: availability = .failed(String(localized: "Unknown helper state."))
         }
     }
 
@@ -38,7 +38,7 @@ final class LidHelperClient: LidControlling {
             log.error("Helper register failed: \(error.localizedDescription, privacy: .public)")
             refreshAvailability()
             if availability != .needsApproval {
-                availability = .failed("Couldn't install the helper: \(error.localizedDescription)")
+                availability = .failed(String(localized: "Couldn't install the helper: \(error.localizedDescription)"))
             }
         }
         refreshAvailability()
@@ -84,10 +84,10 @@ final class LidHelperClient: LidControlling {
         await withCheckedContinuation { continuation in
             let once = Once()
             let proxy = proxy { error in
-                once.run { continuation.resume(returning: "Lost contact with the helper: \(error.localizedDescription)") }
+                once.run { continuation.resume(returning: String(localized: "Lost contact with the helper: \(error.localizedDescription)")) }
             }
             guard let proxy else {
-                once.run { continuation.resume(returning: "Couldn't reach the helper.") }
+                once.run { continuation.resume(returning: String(localized: "Couldn't reach the helper.")) }
                 return
             }
             proxy.setLidAwake(enabled) { error in

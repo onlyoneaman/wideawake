@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let tab { router.tab = tab }
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, router: router)))
-            window.title = "Wide Awake Settings"
+            window.title = String(localized: "Wide Awake Settings")
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showDiagnostics() {
         if diagnosticsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: DiagnosticsView()))
-            window.title = "What's Keeping Your Mac Awake"
+            window.title = String(localized: "What's Keeping Your Mac Awake")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
             window.center()

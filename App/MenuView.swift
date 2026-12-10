@@ -72,7 +72,9 @@ struct MenuView: View {
         let power = coordinator.power
         var parts: [String] = []
         if power.hasBattery, let percent = power.batteryPercent {
-            parts.append("\(percent)%" + (power.onExternalPower ? (power.isCharging ? " charging" : " plugged in") : ""))
+            parts.append(power.onExternalPower
+                ? (power.isCharging ? String(localized: "\(Localized.percent(percent)) charging") : String(localized: "\(Localized.percent(percent)) plugged in"))
+                : Localized.percent(percent))
         }
         if coordinator.thermal >= .serious { parts.append(coordinator.thermal.description) }
         return parts.joined(separator: " · ")
@@ -87,7 +89,7 @@ struct MenuView: View {
             Text("Keep awake for").font(.caption.weight(.medium)).foregroundStyle(.secondary).padding(.horizontal, 8)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(model.settings.presets, id: \.self) { minutes in
-                    Button(PresetFormatter.label(minutes)) { model.start(minutes: minutes) }
+                    Button(PresetFormatter.spoken(minutes)) { model.start(minutes: minutes) }
                         .buttonStyle(ChipStyle())
                         .help("Stay awake for \(PresetFormatter.spoken(minutes))")
                 }
@@ -126,7 +128,7 @@ struct MenuView: View {
                         if let icon = app.icon {
                             Image(nsImage: Self.menuIcon(icon))
                         }
-                        Text(app.localizedName ?? app.bundleIdentifier ?? "App")
+                        Text(app.localizedName ?? app.bundleIdentifier ?? String(localized: "App"))
                     }
                 }
             }
@@ -156,8 +158,8 @@ struct MenuView: View {
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-        panel.message = "Your Mac stays awake until this stops changing for 2 minutes."
-        panel.prompt = "Watch"
+        panel.message = String(localized: "Your Mac stays awake until this stops changing for 2 minutes.")
+        panel.prompt = String(localized: "Watch")
         NSApp.activate()
         if panel.runModal() == .OK, let url = panel.url {
             model.start(watching: url)
@@ -185,7 +187,7 @@ enum PresetFormatter {
     }
 
     static func spoken(_ minutes: Int) -> String {
-        RemainingFormatter.string(for: TimeInterval(minutes * 60))
+        Localized.duration(TimeInterval(minutes * 60))
     }
 }
 

@@ -12,18 +12,18 @@ final class Notifier {
         switch event.kind {
         case .ended(let reason):
             guard let session = event.session, let body = Self.endedMessage(reason, session) else { return }
-            post(title: "Your Mac can sleep again", body: body)
+            post(title: String(localized: "Your Mac can sleep again"), body: body)
         case .lidPaused(let reason):
-            post(title: "Lid-closed mode paused", body: "\(Self.pauseCause(reason)) Closing the lid will put the Mac to sleep.")
+            post(title: String(localized: "Lid-closed mode paused"), body: String(localized: "\(Self.pauseCause(reason)) Closing the lid will put the Mac to sleep."))
         case .lidFailed(let message):
-            post(title: "Lid-closed mode didn't turn on", body: message)
+            post(title: String(localized: "Lid-closed mode didn't turn on"), body: message)
         case .started, .lidResumed, .lidReleased:
             return
         }
     }
 
     func lockFailed(_ message: String) {
-        post(title: "Your Mac didn't lock when the lid closed", body: message)
+        post(title: String(localized: "Your Mac didn't lock when the lid closed"), body: message)
     }
 
     /// Only for endings the user didn't cause and wouldn't otherwise notice.
@@ -32,16 +32,16 @@ final class Notifier {
         if case .client = session.end { return nil }
         switch reason {
         case .expired:
-            let length = RemainingFormatter.string(for: session.end.deadline.map { $0.timeIntervalSince(session.startedAt) } ?? 0)
-            return "Your \(length) session ended."
+            let length = Localized.duration(session.end.deadline.map { $0.timeIntervalSince(session.startedAt) } ?? 0)
+            return String(localized: "Your \(length) session ended.")
         case .appQuit:
-            if case .app(_, let name) = session.end { return "\(name) quit." }
+            if case .app(_, let name) = session.end { return String(localized: "\(name) quit.") }
             return nil
         case .fileIdle:
-            if case .fileActivity(let path, _) = session.end { return "\((path as NSString).lastPathComponent) stopped changing." }
+            if case .fileActivity(let path, _) = session.end { return String(localized: "\((path as NSString).lastPathComponent) stopped changing.") }
             return nil
         case .safety(.batteryFloor(let percent)):
-            return "Battery is at \(percent)%, so sessions were turned off to save it."
+            return String(localized: "Battery is at \(Localized.percent(percent)), so sessions were turned off to save it.")
         default:
             return nil
         }
@@ -49,9 +49,9 @@ final class Notifier {
 
     static func pauseCause(_ reason: SafetyReason) -> String {
         switch reason {
-        case .batteryFloor(let percent), .lidBatteryFloor(let percent): "Battery is at \(percent)%."
-        case .lidNeedsPower: "The Mac was unplugged."
-        case .thermal(let level): "The Mac is running \(level.description)."
+        case .batteryFloor(let percent), .lidBatteryFloor(let percent): String(localized: "Battery is at \(Localized.percent(percent)).")
+        case .lidNeedsPower: String(localized: "The Mac was unplugged.")
+        case .thermal(let level): Localized.thermal(level)
         }
     }
 

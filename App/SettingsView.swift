@@ -67,7 +67,7 @@ struct GeneralSettings: View {
                 Toggle("Show time left next to the icon", isOn: setting(model, \.showCountdown))
                 LabeledContent("Keyboard shortcut") {
                     HStack {
-                        Button(recording ? "Press Keys…" : (model.settings.hotKey?.display ?? "Record Shortcut")) { startRecording() }
+                        Button(recording ? String(localized: "Press Keys…") : (model.settings.hotKey?.display ?? String(localized: "Record Shortcut"))) { startRecording() }
                         if model.settings.hotKey != nil {
                             Button("Clear") { model.settings.hotKey = nil }
                         }
@@ -107,10 +107,10 @@ struct GeneralSettings: View {
     private var managedNote: String {
         let policy = model.coordinator.managedPolicy
         var parts: [String] = []
-        if let minutes = policy.maxSessionMinutes { parts.append("sessions last at most \(RemainingFormatter.string(for: TimeInterval(minutes * 60)))") }
-        if !policy.allowLidClosedMode { parts.append("lid-closed mode is off") }
-        if !policy.allowKeepScreenOn { parts.append("the screen can't be kept on") }
-        return "Your organization manages some settings: " + parts.joined(separator: ", ") + "."
+        if let minutes = policy.maxSessionMinutes { parts.append(String(localized: "sessions last at most \(Localized.duration(TimeInterval(minutes * 60)))")) }
+        if !policy.allowLidClosedMode { parts.append(String(localized: "lid-closed mode is off")) }
+        if !policy.allowKeepScreenOn { parts.append(String(localized: "the screen can't be kept on")) }
+        return String(localized: "Your organization manages some settings: \(parts.formatted(.list(type: .and))).", comment: "The value is a list of clauses such as “sessions last at most 2h”")
     }
 
     private func startRecording() {
@@ -142,7 +142,7 @@ struct PresetEditor: View {
     @State private var text = ""
 
     var body: some View {
-        TextField("Durations", text: $text, prompt: Text("15m 30m 1h 2h"))
+        TextField("Durations", text: $text, prompt: Text(verbatim: "15m 30m 1h 2h"))
             .labelsHidden()
             .multilineTextAlignment(.trailing)
             .frame(width: 190)
@@ -160,14 +160,14 @@ struct PresetEditor: View {
 }
 
 struct PercentPicker: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var selection: Int
     let choices: [Int]
 
     var body: some View {
         Picker(title, selection: $selection) {
             Text("Never").tag(0)
-            ForEach(choices, id: \.self) { Text("\($0)%").tag($0) }
+            ForEach(choices, id: \.self) { Text(Localized.percent($0)).tag($0) }
         }
     }
 }

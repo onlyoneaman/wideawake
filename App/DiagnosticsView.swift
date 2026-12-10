@@ -30,7 +30,7 @@ struct DiagnosticsView: View {
                     TableColumn("Keeps awake") { blocker in
                         Text(blocker.blocksDisplay ? "Mac and screen" : "Mac")
                     }
-                    .width(110)
+                    .width(min: 110, ideal: 150)
                     TableColumn("Reason") { blocker in
                         Text(blocker.reasons.joined(separator: "; ")).foregroundStyle(.secondary).help(blocker.reasons.joined(separator: "\n"))
                     }
@@ -49,9 +49,9 @@ struct DiagnosticsView: View {
     }
 
     #if APP_STORE
-    static let lidNote = "Closing the lid still puts the Mac to sleep, unless it's connected to power and an external display."
+    static let lidNote = String(localized: "Closing the lid still puts the Mac to sleep, unless it's connected to power and an external display.")
     #else
-    static let lidNote = "Closing the lid still puts the Mac to sleep, unless lid-closed mode is on or it's connected to power and an external display."
+    static let lidNote = String(localized: "Closing the lid still puts the Mac to sleep, unless lid-closed mode is on or it's connected to power and an external display.")
     #endif
 
     @ViewBuilder private var summary: some View {
@@ -62,7 +62,7 @@ struct DiagnosticsView: View {
             Label("Your Mac can sleep when idle.", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         } else {
             let count = report.blockers.filter(\.blocksSystem).count
-            Label("\(count) \(count == 1 ? "app is" : "apps are") keeping your Mac from sleeping when idle.", systemImage: "cup.and.saucer.fill")
+            Label("\(count) apps are keeping your Mac from sleeping when idle.", systemImage: "cup.and.saucer.fill")
         }
     }
 }

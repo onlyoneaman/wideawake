@@ -30,7 +30,7 @@ final class UpdateCheck {
             guard (response as? HTTPURLResponse)?.statusCode == 200,
                   let tag = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["tag_name"] as? String
             else {
-                state = .failed("GitHub didn't answer. Try again later.")
+                state = .failed(String(localized: "GitHub didn't answer. Try again later."))
                 return
             }
             let latest = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag

@@ -61,7 +61,7 @@ struct KeepAwakeIntent: AppIntent {
         }
         let session = model.coordinator.start(request)
         if let remaining = session.remaining(at: Date()) {
-            return .result(dialog: "Your Mac will stay awake for \(RemainingFormatter.string(for: remaining)).")
+            return .result(dialog: "Your Mac will stay awake for \(Localized.duration(remaining)).")
         }
         return .result(dialog: "Your Mac will stay awake until you turn it off.")
     }
@@ -121,7 +121,7 @@ struct AddTimeIntent: AppIntent {
               let session = model.coordinator.extendPrimary(by: TimeInterval(minutes * 60)),
               let remaining = session.remaining(at: Date())
         else { return .result(dialog: "There's no timed session to add time to.") }
-        return .result(dialog: "\(RemainingFormatter.string(for: remaining)) left.")
+        return .result(dialog: "\(Localized.duration(remaining)) left.")
     }
 }
 
@@ -153,7 +153,7 @@ struct AwakeStatusIntent: AppIntent {
             return .result(value: false, dialog: "No. Your Mac sleeps on its usual schedule.")
         }
         if let remaining = session.remaining(at: Date()) {
-            return .result(value: true, dialog: "Yes, for \(RemainingFormatter.string(for: remaining)) more.")
+            return .result(value: true, dialog: "Yes, for \(Localized.duration(remaining)) more.")
         }
         return .result(value: true, dialog: "Yes. \(session.summary).")
     }

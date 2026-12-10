@@ -5,8 +5,8 @@ public enum ClickBehavior: String, Codable, CaseIterable, Identifiable, Sendable
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .openMenu: "Opens the menu"
-        case .toggle: "Turns it on or off"
+        case .openMenu: String(localized: "Opens the menu")
+        case .toggle: String(localized: "Turns it on or off")
         }
     }
 }
@@ -16,9 +16,9 @@ public enum LockBehavior: String, Codable, CaseIterable, Identifiable, Sendable 
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .keepGoing: "Keep running"
-        case .letScreenSleep: "Let the screen sleep"
-        case .endSessions: "End sessions"
+        case .keepGoing: String(localized: "Keep running")
+        case .letScreenSleep: String(localized: "Let the screen sleep")
+        case .endSessions: String(localized: "End sessions")
         }
     }
 }

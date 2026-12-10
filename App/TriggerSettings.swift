@@ -15,12 +15,14 @@ struct TriggerSettings: View {
             List {
                 ForEach(model.settings.triggers) { rule in
                     HStack(alignment: .top) {
-                        Toggle("", isOn: enabledBinding(rule.id)).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                        Toggle(rule.name, isOn: enabledBinding(rule.id)).labelsHidden().toggleStyle(.switch).controlSize(.small)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.name).fontWeight(.medium)
-                            Text("While " + rule.conditions.map(\.description).joined(separator: " and ")).font(.caption).foregroundStyle(.secondary)
+                            Text(Self.summary(rule.conditions)).font(.caption).foregroundStyle(.secondary)
                             if rule.options.keepDisplayOn || rule.options.lidClosed {
-                                Text([rule.options.keepDisplayOn ? "screen on" : nil, rule.options.lidClosed ? "lid closed" : nil].compactMap { $0 }.joined(separator: ", "))
+                                Text([rule.options.keepDisplayOn ? String(localized: "screen on", comment: "Trigger option tag") : nil,
+                                      rule.options.lidClosed ? String(localized: "lid closed", comment: "Trigger option tag") : nil]
+                                    .compactMap { $0 }.formatted(.list(type: .and, width: .narrow)))
                                     .font(.caption).foregroundStyle(.tertiary)
                             }
                         }
@@ -59,6 +61,11 @@ struct TriggerSettings: View {
         }
     }
 
+    static func summary(_ conditions: [TriggerCondition]) -> String {
+        String(localized: "While \(conditions.map(\.localizedClause).formatted(.list(type: .and)))",
+               comment: "A trigger's conditions; the value is a list of clauses such as “Final Cut Pro is open and plugged in”")
+    }
+
     private func enabledBinding(_ id: UUID) -> Binding<Bool> {
         Binding(
             get: { model.settings.triggers.first { $0.id == id }?.enabled ?? false },
@@ -77,7 +84,7 @@ struct TriggerEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(rule.name.isEmpty ? "New Trigger" : rule.name).font(.title3.weight(.semibold))
+            Text(rule.name.isEmpty ? String(localized: "New Trigger") : rule.name).font(.title3.weight(.semibold))
             Form {
                 TextField("Name", text: $rule.name, prompt: Text("Editing video"))
                 Section("Stay awake while") {
@@ -111,7 +118,7 @@ struct TriggerEditor: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                 Button("Save") {
                     if rule.name.trimmingCharacters(in: .whitespaces).isEmpty {
-                        rule.name = rule.conditions.first?.title ?? "Trigger"
+                        rule.name = rule.conditions.first?.localizedTitle ?? String(localized: "Trigger")
                     }
                     save(rule)
                     dismiss()
@@ -128,7 +135,7 @@ struct TriggerEditor: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.prompt = "Choose"
+        panel.prompt = String(localized: "Choose")
         guard panel.runModal() == .OK, let url = panel.url, let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { return }
         let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
         rule.conditions.append(.appRunning(bundleID: id, name: name))
@@ -144,12 +151,12 @@ struct ConditionRow: View {
             switch condition {
             case .batteryAbove(let percent):
                 Stepper(value: Binding(get: { percent }, set: { condition = .batteryAbove(percent: $0) }), in: 5...95, step: 5) {
-                    Text("Battery above \(percent)%")
+                    Text("Battery above \(Localized.percent(percent))")
                 }
             case .schedule(let days, let start, let end):
                 ScheduleEditor(days: days, start: start, end: end) { condition = .schedule(weekdays: $0, startMinute: $1, endMinute: $2) }
             default:
-                Text(condition.title)
+                Text(condition.localizedTitle)
             }
             Spacer()
             Button(action: remove) { Image(systemName: "minus.circle.fill").foregroundStyle(.secondary) }

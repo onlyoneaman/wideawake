@@ -30,8 +30,6 @@ public struct ManagedPolicy: Equatable, Sendable {
 
     public var isEmpty: Bool { self == ManagedPolicy() }
 
-    public static let lidMessage = "Your organization has turned off lid-closed mode."
-
     public func adjust(_ request: SessionRequest, now: Date) -> SessionRequest {
         var request = request
         if !allowLidClosedMode { request.options.lidClosed = false }

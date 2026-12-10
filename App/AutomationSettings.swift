@@ -21,7 +21,7 @@ enum CLIInstaller {
         NSAppleScript(source: script)?.executeAndReturnError(&error)
         guard let error else { return nil }
         if (error[NSAppleScript.errorNumber] as? Int) == -128 { return nil }
-        return error[NSAppleScript.errorMessage] as? String ?? "Install failed."
+        return error[NSAppleScript.errorMessage] as? String ?? String(localized: "Install failed.")
     }
 
     private static func quoted(_ path: String) -> String {
@@ -99,9 +99,9 @@ struct AutomationSettings: View {
 
 private struct Example: View {
     let command: String
-    let explanation: String
+    let explanation: LocalizedStringKey
 
-    init(_ command: String, _ explanation: String) {
+    init(_ command: String, _ explanation: LocalizedStringKey) {
         self.command = command
         self.explanation = explanation
     }
@@ -109,7 +109,7 @@ private struct Example: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(command).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                Text(verbatim: command).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
                 Text(explanation).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

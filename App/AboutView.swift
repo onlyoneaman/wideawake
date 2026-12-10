@@ -24,12 +24,7 @@ struct AboutView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
 
-            HStack(spacing: 4) {
-                Text("Made with")
-                Image(systemName: "heart.fill").foregroundStyle(.red).accessibilityLabel("love")
-                Text("in India by")
-                Link("Aman", destination: URL(string: "https://amankumar.ai")!)
-            }
+            Text("Made with \(Text(Image(systemName: "heart.fill")).foregroundStyle(.red)) in India by [Aman](https://amankumar.ai)")
             HStack(spacing: 16) {
                 Link("amankumar.ai", destination: URL(string: "https://amankumar.ai")!)
                 Link("@onlyoneaman on X", destination: URL(string: "https://x.com/onlyoneaman")!)

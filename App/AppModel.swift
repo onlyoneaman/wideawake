@@ -161,7 +161,7 @@ final class AppModel {
             self.focusSessionID = nil
         }
         guard active else { return }
-        let request = SessionRequest(end: .client(name: "Focus"), options: SessionOptions(keepDisplayOn: keepScreenOn), source: .shortcut, label: "While Focus is on")
+        let request = SessionRequest(end: .client(name: "Focus"), options: SessionOptions(keepDisplayOn: keepScreenOn), source: .shortcut, label: String(localized: "While Focus is on"))
         focusSessionID = coordinator.start(request).id
     }
 

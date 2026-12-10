@@ -42,8 +42,8 @@ public enum LidState: Codable, Hashable, Sendable {
 
     public var description: String {
         switch self {
-        case .idle: "Off"
-        case .active: "On: the Mac stays awake with the lid closed"
+        case .idle: String(localized: "Off")
+        case .active: String(localized: "On: the Mac stays awake with the lid closed")
         case .paused(let reason): reason.description
         case .unavailable(let message): message
         }
