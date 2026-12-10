@@ -1,0 +1,90 @@
+import Foundation
+import Testing
+@testable import PilotCore
+
+@Suite struct DurationParserTests {
+    @Test(arguments: [
+        ("90", 5400.0), ("45s", 45), ("30m", 1800), ("2h", 7200), ("1d", 86400),
+        ("1h30m", 5400), ("1h 30m", 5400), ("1:30", 5400), ("0:05", 300), ("1.5h", 5400), (" 2H ", 7200),
+    ])
+    func parses(_ input: String, _ expected: TimeInterval) throws {
+        #expect(try DurationParser.parse(input) == expected)
+    }
+
+    @Test(arguments: ["", "abc", "1x", "h", "1:5", "1:75", "10m5", "-5m"])
+    func rejects(_ input: String) {
+        #expect(throws: DurationParseError.self) { try DurationParser.parse(input) }
+    }
+
+    @Test func rejectsZero() {
+        #expect(throws: DurationParseError.zero) { try DurationParser.parse("0m") }
+    }
+}
+
+@Suite struct TimeOfDayParserTests {
+    let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+    // 2026-12-10 14:00 UTC
+    let now = Date(timeIntervalSince1970: 1_796_911_200)
+
+    func hourMinute(_ date: Date?) -> [Int]? {
+        date.map { calendar.dateComponents([.day, .hour, .minute], from: $0) }.map { [$0.day!, $0.hour!, $0.minute!] }
+    }
+
+    @Test func laterToday() {
+        #expect(hourMinute(TimeOfDayParser.nextOccurrence(of: "18:30", after: now, calendar: calendar)) == [10, 18, 30])
+        #expect(hourMinute(TimeOfDayParser.nextOccurrence(of: "6:30pm", after: now, calendar: calendar)) == [10, 18, 30])
+        #expect(hourMinute(TimeOfDayParser.nextOccurrence(of: "6 PM", after: now, calendar: calendar)) == [10, 18, 0])
+    }
+
+    @Test func rollsToTomorrow() {
+        #expect(hourMinute(TimeOfDayParser.nextOccurrence(of: "09:00", after: now, calendar: calendar)) == [11, 9, 0])
+        #expect(hourMinute(TimeOfDayParser.nextOccurrence(of: "12am", after: now, calendar: calendar)) == [11, 0, 0])
+    }
+
+    @Test(arguments: ["18", "25:00", "13pm", "7:5", "noon", ""])
+    func rejects(_ input: String) {
+        #expect(TimeOfDayParser.nextOccurrence(of: input, after: now, calendar: calendar) == nil)
+    }
+}
+
+@Suite struct RemainingFormatterTests {
+    @Test func formats() {
+        #expect(RemainingFormatter.string(for: 0) == "0s")
+        #expect(RemainingFormatter.string(for: 44.2) == "45s")
+        #expect(RemainingFormatter.string(for: 60) == "1m")
+        #expect(RemainingFormatter.string(for: 61) == "2m")
+        #expect(RemainingFormatter.string(for: 3600) == "1h")
+        #expect(RemainingFormatter.string(for: 7500) == "2h 05m")
+        #expect(RemainingFormatter.string(for: 90000) == "1d 1h")
+        #expect(RemainingFormatter.compact(for: 7500) == "2:05")
+        #expect(RemainingFormatter.compact(for: 600) == "10m")
+    }
+}
+
+@Suite struct SleepDisabledParsingTests {
+    @Test func readsFlag() {
+        #expect(SleepDiagnostics.parseSleepDisabled(pmsetOutput: "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n sleep 1"))
+        #expect(!SleepDiagnostics.parseSleepDisabled(pmsetOutput: " SleepDisabled\t\t0\n"))
+        #expect(!SleepDiagnostics.parseSleepDisabled(pmsetOutput: "Currently in use:\n sleep 1\n"))
+    }
+}
+
+@Suite struct CodingTests {
+    @Test func requestRoundTrips() throws {
+        let requests: [ControlRequest] = [
+            .start(SessionRequest(end: .until(Date(timeIntervalSince1970: 1_800_000_000)), options: .init(keepDisplayOn: true, lidClosed: true), source: .cli, label: "build")),
+            .start(SessionRequest(end: .process(ProcessIdentity(pid: 42, startTime: 1.5, name: "make")), source: .cli)),
+            .start(SessionRequest(end: .fileActivity(path: "/tmp/x", idleSeconds: 120), source: .menu)),
+            .stop(id: UUID()), .stopAll, .extend(seconds: 900), .status,
+        ]
+        for request in requests {
+            let data = try ControlCoding.encoder.encode(request)
+            let decoded = try ControlCoding.decoder.decode(ControlRequest.self, from: data)
+            #expect(try ControlCoding.encoder.encode(decoded) == data)
+        }
+    }
+}

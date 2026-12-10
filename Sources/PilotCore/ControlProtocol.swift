@@ -1,0 +1,78 @@
+import Foundation
+
+public enum ControlRequest: Codable, Sendable {
+    case start(SessionRequest)
+    case stop(id: UUID)
+    case stopAll
+    /// Ends the primary session if one is running, otherwise starts this one.
+    case toggle(SessionRequest)
+    case extend(seconds: TimeInterval)
+    case status
+}
+
+public enum LidState: Codable, Hashable, Sendable {
+    /// No session asks for lid-closed mode.
+    case idle
+    /// A session asks for it and the Mac is set to stay awake with the lid closed.
+    case active
+    /// A session asks for it but a safety rule is holding it off.
+    case paused(SafetyReason)
+    /// A session asks for it but the helper cannot provide it.
+    case unavailable(String)
+
+    public var description: String {
+        switch self {
+        case .idle: "Off"
+        case .active: "On: the Mac stays awake with the lid closed"
+        case .paused(let reason): reason.description
+        case .unavailable(let message): message
+        }
+    }
+}
+
+public struct ControlStatus: Codable, Sendable {
+    public var sessions: [Session]
+    public var policy: EffectivePolicy
+    public var lid: LidState
+    public var power: PowerSnapshot
+    public var thermal: ThermalLevel
+    public var appVersion: String
+
+    public init(sessions: [Session], policy: EffectivePolicy, lid: LidState, power: PowerSnapshot, thermal: ThermalLevel, appVersion: String) {
+        self.sessions = sessions
+        self.policy = policy
+        self.lid = lid
+        self.power = power
+        self.thermal = thermal
+        self.appVersion = appVersion
+    }
+}
+
+public struct ControlResponse: Codable, Sendable {
+    public var error: String?
+    public var session: Session?
+    public var status: ControlStatus?
+
+    public init(error: String? = nil, session: Session? = nil, status: ControlStatus? = nil) {
+        self.error = error
+        self.session = session
+        self.status = status
+    }
+
+    public static func failure(_ message: String) -> ControlResponse { ControlResponse(error: message) }
+}
+
+public enum ControlCoding {
+    public static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
+
+    public static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+}

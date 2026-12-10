@@ -1,0 +1,288 @@
+import Foundation
+import Observation
+
+public struct SessionEvent: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        case started
+        case ended(EndReason)
+        case lidPaused(SafetyReason)
+        case lidResumed
+        case lidFailed(String)
+    }
+
+    public var kind: Kind
+    public var session: Session?
+}
+
+/// What the coordinator reads from the outside world. Swapped for fakes in tests.
+public struct CoordinatorEnvironment {
+    public var now: () -> Date
+    public var power: () -> PowerSnapshot
+    public var thermal: () -> ThermalLevel
+    public var probe: SystemProbe
+    public var triggerContext: (Date, PowerSnapshot) -> TriggerContext
+
+    public init(now: @escaping () -> Date, power: @escaping () -> PowerSnapshot, thermal: @escaping () -> ThermalLevel, probe: SystemProbe, triggerContext: @escaping (Date, PowerSnapshot) -> TriggerContext) {
+        self.now = now
+        self.power = power
+        self.thermal = thermal
+        self.probe = probe
+        self.triggerContext = triggerContext
+    }
+}
+
+/// Owns every session and keeps the Mac's power state in line with them.
+/// All changes go through here, whichever surface (menu, CLI, URL, Shortcuts, trigger) asked.
+@MainActor
+@Observable
+public final class Coordinator {
+    public private(set) var sessions: [Session] = []
+    public private(set) var policy: EffectivePolicy = .off
+    public private(set) var lidState: LidState = .idle
+    public private(set) var power: PowerSnapshot
+    public private(set) var thermal: ThermalLevel
+    public private(set) var lastError: String?
+
+    public var safetySettings: SafetySettings {
+        get { safety.settings }
+        set { safety.settings = newValue; refresh() }
+    }
+
+    public var triggerRules: [TriggerRule] {
+        get { triggers.rules }
+        set { triggers.rules = newValue; refresh() }
+    }
+
+    @ObservationIgnored public var onEvent: ((SessionEvent) -> Void)?
+    @ObservationIgnored public let pollInterval: TimeInterval
+    @ObservationIgnored public let idlePollInterval: TimeInterval
+
+    @ObservationIgnored private var engine = SessionEngine()
+    @ObservationIgnored private var safety: SafetyMonitor
+    @ObservationIgnored private var triggers: TriggerEngine
+    @ObservationIgnored private let environment: CoordinatorEnvironment
+    @ObservationIgnored private let assertions: PowerApplying
+    @ObservationIgnored private let lid: LidControlling?
+    @ObservationIgnored private var lidApplied = false
+    @ObservationIgnored private var lidRequestInFlight = false
+    @ObservationIgnored private var lidEnableFailed = false
+    @ObservationIgnored private var lastLidPause: SafetyReason?
+    @ObservationIgnored private var timer: Timer?
+
+    public init(environment: CoordinatorEnvironment, assertions: PowerApplying, lid: LidControlling?, safety: SafetySettings = .default, rules: [TriggerRule] = [], pollInterval: TimeInterval = 10, idlePollInterval: TimeInterval = 30) {
+        self.environment = environment
+        self.assertions = assertions
+        self.lid = lid
+        self.safety = SafetyMonitor(settings: safety)
+        self.triggers = TriggerEngine(rules: rules)
+        self.pollInterval = pollInterval
+        self.idlePollInterval = idlePollInterval
+        self.power = environment.power()
+        self.thermal = environment.thermal()
+    }
+
+    public var isAwake: Bool { !sessions.isEmpty }
+    public var primary: Session? { engine.primary }
+
+    // MARK: Commands
+
+    @discardableResult
+    public func start(_ request: SessionRequest) -> Session {
+        let (session, replaced) = engine.start(request, now: environment.now())
+        if let replaced { emit(.ended(.replaced), replaced) }
+        emit(.started, session)
+        refresh()
+        return session
+    }
+
+    public func stop(id: UUID) {
+        guard let session = engine.stop(id: id) else { return }
+        if let ruleID = session.end.triggerRuleID { triggers.suppress(ruleID) }
+        emit(.ended(.stopped), session)
+        refresh()
+    }
+
+    public func stopAll() {
+        for session in engine.stopAll() {
+            if let ruleID = session.end.triggerRuleID { triggers.suppress(ruleID) }
+            emit(.ended(.stopped), session)
+        }
+        refresh()
+    }
+
+    /// Ends the primary session, or every session when there is no primary one; starts `request` when nothing runs.
+    @discardableResult
+    public func toggle(_ request: SessionRequest) -> Session? {
+        if let primary = engine.primary {
+            stop(id: primary.id)
+            return nil
+        }
+        if !engine.sessions.isEmpty {
+            stopAll()
+            return nil
+        }
+        return start(request)
+    }
+
+    @discardableResult
+    public func extendPrimary(by seconds: TimeInterval) -> Session? {
+        let extended = engine.extendPrimary(by: seconds, now: environment.now())
+        refresh()
+        return extended
+    }
+
+    public func status(appVersion: String) -> ControlStatus {
+        ControlStatus(sessions: sessions, policy: policy, lid: lidState, power: power, thermal: thermal, appVersion: appVersion)
+    }
+
+    // MARK: Reconciliation
+
+    /// Re-reads the system, ends finished sessions, runs triggers and safety rules, then applies the result.
+    public func refresh() {
+        let now = environment.now()
+        power = environment.power()
+        thermal = environment.thermal()
+
+        for item in engine.evaluate(now: now, probe: environment.probe) {
+            emit(.ended(item.reason), item.session)
+        }
+
+        let context = environment.triggerContext(now, power)
+        let active = Set(engine.sessions.compactMap(\.end.triggerRuleID))
+        let decision = triggers.decide(context: context, activeRuleIDs: active)
+        for ruleID in decision.stop {
+            for session in engine.stopAll(where: { $0.end.triggerRuleID == ruleID }) {
+                emit(.ended(.triggerOff), session)
+            }
+        }
+        for rule in decision.start {
+            let request = SessionRequest(end: .trigger(ruleID: rule.id, name: rule.name), options: rule.options, source: .trigger)
+            let (session, _) = engine.start(request, now: now)
+            emit(.started, session)
+        }
+
+        let verdict = safety.evaluate(power: power, thermal: thermal)
+        if let reason = verdict.endAll {
+            for session in engine.stopAll() {
+                if let ruleID = session.end.triggerRuleID { triggers.suppress(ruleID) }
+                emit(.ended(.safety(reason)), session)
+            }
+        }
+
+        sessions = engine.sessions
+        policy = engine.policy
+        applyAssertions()
+        applyLid(pause: verdict.lidPaused)
+        schedule(now: now)
+    }
+
+    private func applyAssertions() {
+        do {
+            if policy.preventSleep {
+                let name = sessions.map(\.summary).joined(separator: ", ")
+                try assertions.apply(system: true, display: policy.keepDisplayOn, name: name)
+            } else {
+                assertions.release()
+            }
+            lastError = nil
+        } catch {
+            lastError = "\(error)"
+        }
+    }
+
+    private func applyLid(pause: SafetyReason?) {
+        let activePause = policy.lidClosed ? pause : nil
+        if activePause != lastLidPause {
+            if let activePause, lastLidPause == nil {
+                emit(.lidPaused(activePause), nil)
+            } else if activePause == nil, policy.lidClosed {
+                emit(.lidResumed, nil)
+            }
+            lastLidPause = activePause
+        }
+        if !policy.lidClosed { lidEnableFailed = false }
+
+        guard let lid else {
+            lidState = policy.lidClosed ? .unavailable("Lid-closed mode is not available in this build.") : .idle
+            return
+        }
+
+        let wanted = policy.lidClosed && pause == nil
+        if wanted, !lidApplied, lid.availability != .ready {
+            lidState = .unavailable(lid.availability.message)
+            return
+        }
+
+        // Switching off is always retried; switching on is not retried after a failure until the sessions change.
+        if wanted != lidApplied, !lidRequestInFlight, !(wanted && lidEnableFailed) {
+            lidRequestInFlight = true
+            Task { [weak self] in
+                let error = await lid.setLidAwake(wanted)
+                guard let self else { return }
+                self.lidRequestInFlight = false
+                if let error {
+                    if wanted { self.lidEnableFailed = true }
+                    self.emit(.lidFailed(error), nil)
+                } else {
+                    self.lidApplied = wanted
+                }
+                self.refresh()
+            }
+        }
+        updateLidState(pause: activePause)
+    }
+
+    private func updateLidState(pause: SafetyReason?) {
+        guard policy.lidClosed else {
+            lidState = .idle
+            return
+        }
+        if let pause {
+            lidState = .paused(pause)
+        } else if lidEnableFailed {
+            lidState = .unavailable("The lid helper could not turn lid-closed mode on.")
+        } else {
+            lidState = lidApplied ? .active : .unavailable("Turning on lid-closed mode…")
+        }
+    }
+
+    /// Lid-closed mode lives in a root helper, outside this process, so it has to be switched off
+    /// explicitly before quitting. Assertions are released by the kernel either way.
+    public func shutdown() async {
+        timer?.invalidate()
+        timer = nil
+        engine.stopAll()
+        sessions = []
+        policy = .off
+        assertions.release()
+        if lidApplied, let lid {
+            _ = await lid.setLidAwake(false)
+            lidApplied = false
+        }
+    }
+
+    // MARK: Scheduling
+
+    private func schedule(now: Date) {
+        timer?.invalidate()
+        var next: Date?
+        if let deadline = engine.nextDeadline { next = deadline }
+        if !sessions.isEmpty || engine.needsPolling {
+            next = min(next ?? .distantFuture, now.addingTimeInterval(pollInterval))
+        } else if triggers.rules.contains(where: \.enabled) {
+            next = min(next ?? .distantFuture, now.addingTimeInterval(idlePollInterval))
+        }
+        guard let next else { return }
+        let interval = max(0.05, next.timeIntervalSince(now))
+        let timer = Timer(timeInterval: interval, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+        timer.tolerance = min(1, interval * 0.1)
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func emit(_ kind: SessionEvent.Kind, _ session: Session?) {
+        onEvent?(SessionEvent(kind: kind, session: session))
+    }
+}
