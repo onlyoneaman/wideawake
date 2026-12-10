@@ -156,25 +156,3 @@ struct PercentPicker: View {
         }
     }
 }
-
-struct AboutView: View {
-    let model: AppModel
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
-            Text("Wide Awake").font(.title2.weight(.semibold))
-            Text("Version \(model.appVersion)").foregroundStyle(.secondary)
-            Text("Free and open source. MIT License.")
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 360)
-            HStack(spacing: 16) {
-                Link("Support", destination: URL(string: "https://builders.tinkererslabs.com/wideawake/support/")!)
-                Link("Privacy Policy", destination: URL(string: "https://builders.tinkererslabs.com/wideawake/privacy/")!)
-                Link("Source Code", destination: URL(string: "https://github.com/onlyoneaman/wideawake")!)
-            }
-        }
-        .padding(30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}

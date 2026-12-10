@@ -18,11 +18,12 @@ struct WideAwakeCLI: ParsableCommand {
           wideawake why                show what is keeping the Mac awake
           wideawake triggers           list triggers; `triggers add --help` to make one
           wideawake settings           list settings; `settings set countdown off`
+          wideawake agents             instructions for AI agents
         """,
         subcommands: [
             On.self, Off.self, Toggle.self, Extend.self, Status.self,
             Run.self, Wait.self, WhileApp.self, Watch.self,
-            Triggers.self, SettingsCommand.self, Open.self, Lid.self, Why.self, Version.self,
+            Triggers.self, SettingsCommand.self, Open.self, Lid.self, Why.self, Agents.self, Version.self,
         ],
         defaultSubcommand: Status.self
     )

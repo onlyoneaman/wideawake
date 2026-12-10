@@ -9,6 +9,7 @@ struct MenuView: View {
     let close: () -> Void
 
     @State private var showingUntil = false
+    @State private var copiedGuide = false
     @State private var untilDate = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
 
     private var coordinator: Coordinator { model.coordinator }
@@ -38,9 +39,16 @@ struct MenuView: View {
             VStack(spacing: 0) {
                 whileMenu
                 Button("What's Keeping My Mac Awake…", action: openDiagnostics).buttonStyle(MenuRowStyle())
+                Button(copiedGuide ? "Copied" : "Copy Instructions for AI Agents", action: copyAgentGuide)
+                    .buttonStyle(MenuRowStyle())
+                    .help("Copies a short guide your AI agent can follow to keep the Mac awake during long tasks")
+            }
+            Divider()
+            VStack(spacing: 0) {
                 Button("Settings…") { openSettings(nil) }
                     .buttonStyle(MenuRowStyle(shortcut: "⌘,"))
                     .keyboardShortcut(",", modifiers: .command)
+                Button("About Wide Awake") { openSettings(.about) }.buttonStyle(MenuRowStyle())
             }
             Divider()
             Button("Quit", action: model.quit)
@@ -49,6 +57,15 @@ struct MenuView: View {
         }
         .padding(12)
         .frame(width: 300)
+    }
+
+    private func copyAgentGuide() {
+        AgentGuideCopy.toPasteboard()
+        copiedGuide = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            copiedGuide = false
+        }
     }
 
     private var powerText: String {

@@ -265,3 +265,14 @@ struct Version: ParsableCommand {
         }
     }
 }
+
+struct Agents: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        abstract: "Print instructions for AI agents (Claude Code, Codex, Cursor and others).",
+        discussion: "Paste the output into an agent's instructions file, or let the agent run this command itself."
+    )
+
+    func run() throws {
+        print(AgentGuide.text)
+    }
+}

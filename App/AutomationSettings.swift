@@ -32,6 +32,7 @@ enum CLIInstaller {
 
 struct AutomationSettings: View {
     let model: AppModel
+    @State private var copiedGuide = false
     #if !APP_STORE
     @State private var installed = CLIInstaller.isInstalled
     @State private var installError: String?
@@ -74,6 +75,18 @@ struct AutomationSettings: View {
                     Text("Off by default, because any web page can open a link.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            Section("AI agents") {
+                Text("Claude Code, Codex, Cursor and other agents can keep the Mac awake during long tasks with `wideawake run`. Give your agent the instructions, or tell it to run `wideawake agents`.")
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button(copiedGuide ? "Copied" : "Copy Instructions for AI Agents") {
+                        AgentGuideCopy.toPasteboard()
+                        copiedGuide = true
+                    }
+                    Spacer()
+                }
+                Example("wideawake agents", "Prints the same instructions, so an agent can find them on its own")
             }
             Section("Shortcuts") {
                 Text("Use the Keep Mac Awake, Let Mac Sleep and Is Mac Kept Awake actions in Shortcuts and Focus automations.")
