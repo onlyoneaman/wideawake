@@ -66,6 +66,7 @@ struct SettingKey: Sendable {
                    }),
         .bool("screen-default", "New sessions keep the screen on", \.keepDisplayOnByDefault),
         .bool("lid-default", "New sessions stay awake with the lid closed", \.lidClosedByDefault),
+        .bool("lid-lock", "Lock the Mac when the lid closes in lid-closed mode", \.lockWhenLidCloses),
         SettingKey(name: "when-locked", help: "What happens when the screen locks", values: "keep | screen-sleeps | end",
                    get: {
                        switch $0.lockBehavior {

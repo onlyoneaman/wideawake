@@ -51,6 +51,10 @@ struct AboutView: View {
                 copied = true
             }
             .help("A short guide your AI agent can follow to keep the Mac awake during long tasks")
+
+            #if !APP_STORE
+            UpdateSection(current: model.appVersion)
+            #endif
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

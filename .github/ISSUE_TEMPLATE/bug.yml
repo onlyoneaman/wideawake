@@ -1,0 +1,32 @@
+name: Bug
+description: Something doesn't work as described
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options:
+        - Direct download or Homebrew
+        - Mac App Store
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac
+      placeholder: macOS 26.1, MacBook Air M3
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `wideawake status` and `wideawake why`
+      description: Direct download only. Run both in Terminal while the problem is happening.
+      render: text

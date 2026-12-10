@@ -1,0 +1,10 @@
+name: Feature request
+description: Something Wide Awake should do
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you're trying to do
+      description: The situation, and what you do today instead.
+    validations:
+      required: true

@@ -150,3 +150,11 @@ import Testing
         #expect(HotKeyCombo.parse("cmd+§") == nil)
     }
 }
+
+@Suite struct SettingsDecodingTests {
+    @Test func olderSettingsLockOnLidClose() throws {
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"lidClosedByDefault": true}"#.utf8))
+        #expect(settings.lidClosedByDefault)
+        #expect(settings.lockWhenLidCloses)
+    }
+}

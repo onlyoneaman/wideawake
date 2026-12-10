@@ -84,6 +84,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var presets: [Int] = [15, 30, 60, 120, 240, 480]
     public var keepDisplayOnByDefault = false
     public var lidClosedByDefault = false
+    public var lockWhenLidCloses = true
     public var clickBehavior: ClickBehavior = .openMenu
     public var showCountdown = true
     public var lockBehavior: LockBehavior = .keepGoing
@@ -104,6 +105,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         presets = try c.decodeIfPresent([Int].self, forKey: .presets) ?? fallback.presets
         keepDisplayOnByDefault = try c.decodeIfPresent(Bool.self, forKey: .keepDisplayOnByDefault) ?? fallback.keepDisplayOnByDefault
         lidClosedByDefault = try c.decodeIfPresent(Bool.self, forKey: .lidClosedByDefault) ?? fallback.lidClosedByDefault
+        lockWhenLidCloses = try c.decodeIfPresent(Bool.self, forKey: .lockWhenLidCloses) ?? fallback.lockWhenLidCloses
         clickBehavior = try c.decodeIfPresent(ClickBehavior.self, forKey: .clickBehavior) ?? fallback.clickBehavior
         showCountdown = try c.decodeIfPresent(Bool.self, forKey: .showCountdown) ?? fallback.showCountdown
         lockBehavior = try c.decodeIfPresent(LockBehavior.self, forKey: .lockBehavior) ?? fallback.lockBehavior

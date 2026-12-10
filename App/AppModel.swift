@@ -267,10 +267,16 @@ final class AppModel {
     }
 
     /// With the lid shut the built-in screen can stay lit, which wastes battery and heats the Mac.
-    /// Sleeping the display also locks the Mac if the user requires a password after display sleep.
+    /// macOS locks on sleep, and with sleep switched off nothing locks a closed Mac, so lock it here.
     private func lidChanged(closed: Bool) {
         coordinator.refresh()
         guard closed, coordinator.lidState == .active, DisplayReader.externalDisplayCount() == 0 else { return }
+        #if !APP_STORE
+        if settings.lockWhenLidCloses, let error = ScreenLocker.lock() {
+            log.error("Locking on lid close failed: \(error, privacy: .public)")
+            notifier.lockFailed(error)
+        }
+        #endif
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["displaysleepnow"]

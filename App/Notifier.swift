@@ -22,6 +22,10 @@ final class Notifier {
         }
     }
 
+    func lockFailed(_ message: String) {
+        post(title: "Your Mac didn't lock when the lid closed", body: message)
+    }
+
     /// Only for endings the user didn't cause and wouldn't otherwise notice.
     static func endedMessage(_ reason: EndReason, _ session: Session) -> String? {
         guard session.request.source != .trigger else { return nil }

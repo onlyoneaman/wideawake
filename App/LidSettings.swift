@@ -38,6 +38,9 @@ struct LidSettings: View {
             }
 
             Section("Safety while the lid is closed") {
+                Toggle("Lock the Mac when the lid closes", isOn: setting(model, \.lockWhenLidCloses))
+                Text("Sleep normally locks a Mac, and lid-closed mode stops sleep. Apps keep running while locked, but screen sharing and agents that use the screen see the lock screen until you sign in.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Only while plugged in", isOn: setting(model, \.safety.lidRequiresPower))
                 PercentPicker(title: "Pause when battery reaches", selection: setting(model, \.safety.lidBatteryFloorPercent), choices: [10, 20, 30, 40, 50])
                     .disabled(model.settings.safety.lidRequiresPower)

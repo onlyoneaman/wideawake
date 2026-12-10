@@ -1,5 +1,11 @@
 # Wide Awake
 
+[![Latest release](https://img.shields.io/github/v/release/onlyoneaman/wideawake)](https://github.com/onlyoneaman/wideawake/releases/latest)
+[![Homebrew](https://img.shields.io/badge/homebrew-onlyoneaman%2Ftap-orange)](https://github.com/onlyoneaman/homebrew-tap)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue)](#install)
+[![Tests](https://github.com/onlyoneaman/wideawake/actions/workflows/test.yml/badge.svg)](https://github.com/onlyoneaman/wideawake/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/github/license/onlyoneaman/wideawake)](LICENSE)
+
 Wide Awake keeps your Mac awake, then lets it sleep. It's a menu bar app for macOS 14 and later, with a command line tool, Shortcuts actions and a URL scheme. Free and open source under the MIT license.
 
 <img src="docs/images/menu.png" width="320" alt="The Wide Awake menu with a timed session and an app session running">
@@ -14,7 +20,7 @@ Wide Awake keeps your Mac awake, then lets it sleep. It's a menu bar app for mac
 
 - **Sessions.** Stay awake for 15 minutes to 8 hours, until a time of day, or until you turn it off. Add time to a running timer. Keep the screen on too, or only the Mac.
 - **While something runs.** Stay awake while an app is open, while a file or download keeps changing, or while a Terminal command runs (`wideawake run -- make build`). Several sessions can run at once; each one shows in the menu with its time left.
-- **Lid closed.** Stay awake with the lid shut, on battery too (direct download only, see below).
+- **Lid closed.** Stay awake with the lid shut, on battery too, and the Mac locks as the lid closes (direct download only, see below).
 - **Safety.** Every session ends when the battery reaches a floor you pick (10% by default). Lid-closed mode pauses when the Mac runs hot, below its own battery level, or when unplugged if you ask. The built-in screen turns off when the lid closes, and when a lid session ends with the lid shut the Mac goes to sleep.
 - **Triggers.** Stay awake on its own while an app is open, while plugged in, above a battery level, while an external display or a named drive is connected, or during a schedule. A short power dropout doesn't end a trigger.
 - **When the screen locks.** Keep running, let the screen sleep, or end sessions.
