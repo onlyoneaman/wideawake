@@ -90,7 +90,13 @@ for (index, slide) in slides.enumerated() {
     NSImage(cgImage: image, size: drawSize).draw(in: NSRect(origin: origin, size: drawSize))
     NSGraphicsContext.restoreGraphicsState()
 
+    // App Store Connect rejects screenshots with an alpha channel, so flatten onto opaque RGB.
+    let opaque = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+                           space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    opaque.draw(rep.cgImage!, in: CGRect(origin: .zero, size: size))
     let url = out.appendingPathComponent("wideawake-\(index + 1).png")
-    try! rep.representation(using: .png, properties: [:])!.write(to: url)
+    let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, opaque.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
     print(url.path)
 }
