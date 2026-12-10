@@ -7,6 +7,7 @@ Wide Awake keeps your Mac awake, then lets it sleep. It's a menu bar app for mac
 ## Install
 
 - **Direct download** (lid-closed mode and the `wideawake` command included): [latest release](https://github.com/onlyoneaman/wideawake/releases/latest). Signed with Developer ID and notarized by Apple.
+- **Homebrew** (same build, and puts `wideawake` on your PATH): `brew install --cask onlyoneaman/tap/wideawake`
 - **Mac App Store:** in review.
 
 ## What it does

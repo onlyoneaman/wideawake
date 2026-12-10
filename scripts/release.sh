@@ -73,7 +73,7 @@ if [[ $EDITION == direct ]]; then
   # The website links to releases/latest/download/WideAwake.dmg, so attach this copy to every release too.
   cp "$DMG" "$OUT/WideAwake.dmg"
   echo "Ready: $DMG"
-  echo "  gh release create v$VERSION \"$DMG\" \"$OUT/WideAwake.dmg\""
+  echo "  Publish it: NOTES=\"What changed\" scripts/publish-direct.sh"
 else
   PKG=$(ls "$OUT"/*.pkg)
   pkgutil --check-signature "$PKG" | head -3
