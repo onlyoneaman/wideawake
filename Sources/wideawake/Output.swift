@@ -19,18 +19,44 @@ enum Output {
     }
 
     static func printStatus(_ status: ControlStatus) {
+        print(statusText(status))
+    }
+
+    static func statusText(_ status: ControlStatus) -> String {
+        var lines: [String] = []
         if status.sessions.isEmpty {
-            print("Sleeping normally. No sessions.")
+            lines.append("Sleeping normally. No sessions.")
         } else {
             let what = status.policy.keepDisplayOn ? "Awake, screen on" : "Awake"
-            print("\(what). \(status.sessions.count) session\(status.sessions.count == 1 ? "" : "s"):")
-            for session in status.sessions { print("  " + describe(session)) }
+            lines.append("\(what). \(status.sessions.count) session\(status.sessions.count == 1 ? "" : "s"):")
+            for session in status.sessions { lines.append("  " + describe(session)) }
         }
-        if status.policy.lidClosed { print("Lid-closed mode: \(status.lid.description)") }
+        if status.policy.lidClosed { lines.append("Lid-closed mode: \(status.lid.description)") }
         if status.power.hasBattery, let percent = status.power.batteryPercent {
-            print("Battery: \(percent)%\(status.power.onExternalPower ? ", plugged in" : "")")
+            lines.append("Battery: \(percent)%\(status.power.onExternalPower ? ", plugged in" : "")")
         }
-        if status.thermal >= .serious { print("Heat: the Mac is running \(status.thermal.description).") }
+        if status.thermal >= .serious { lines.append("Heat: the Mac is running \(status.thermal.description).") }
+        return lines.joined(separator: "\n")
+    }
+
+    static func whyText(_ report: SleepReport) -> String {
+        var lines: [String] = []
+        if report.sleepDisabled {
+            lines.append("Sleep is switched off system-wide (pmset disablesleep), so the Mac won't sleep even with the lid closed.")
+            lines.append("If Wide Awake's lid-closed mode isn't on, something else did this. `sudo pmset -a disablesleep 0` undoes it.\n")
+        }
+        if report.blockers.isEmpty {
+            lines.append(report.sleepDisabled ? "No app is holding the Mac awake." : "Nothing is keeping the Mac awake. It sleeps on its usual schedule.")
+            return lines.joined(separator: "\n")
+        }
+        lines.append("Keeping the Mac awake:")
+        for blocker in report.blockers {
+            let scope = blocker.blocksDisplay ? "Mac and screen" : "Mac"
+            let reasons = blocker.reasons.isEmpty ? "" : ": " + blocker.reasons.joined(separator: "; ")
+            let from = blocker.parent.map { ", started by \($0)" } ?? ""
+            lines.append("  \(blocker.process) (pid \(blocker.pid)\(from)), \(scope)\(reasons)")
+        }
+        return lines.joined(separator: "\n")
     }
 
     static func printError(_ message: String) {

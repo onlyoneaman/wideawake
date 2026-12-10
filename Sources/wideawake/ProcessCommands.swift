@@ -258,20 +258,6 @@ struct Why: ParsableCommand {
             try Output.printJSON(report)
             return
         }
-        if report.sleepDisabled {
-            print("Sleep is switched off system-wide (pmset disablesleep), so the Mac won't sleep even with the lid closed.")
-            print("If Wide Awake's lid-closed mode isn't on, something else did this. `sudo pmset -a disablesleep 0` undoes it.\n")
-        }
-        if report.blockers.isEmpty {
-            print(report.sleepDisabled ? "No app is holding the Mac awake." : "Nothing is keeping the Mac awake. It sleeps on its usual schedule.")
-            return
-        }
-        print("Keeping the Mac awake:")
-        for blocker in report.blockers {
-            let scope = blocker.blocksDisplay ? "Mac and screen" : "Mac"
-            let reasons = blocker.reasons.isEmpty ? "" : ": " + blocker.reasons.joined(separator: "; ")
-            let from = blocker.parent.map { ", started by \($0)" } ?? ""
-            print("  \(blocker.process) (pid \(blocker.pid)\(from)), \(scope)\(reasons)")
-        }
+        print(Output.whyText(report))
     }
 }

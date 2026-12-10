@@ -25,7 +25,7 @@ Wide Awake keeps your Mac awake, then lets it sleep. It's a menu bar app for mac
 - **Triggers.** Stay awake on its own while an app is open, while plugged in, above a battery level, while an external display or a named drive is connected, or during a schedule. A short power dropout doesn't end a trigger.
 - **When the screen locks.** Keep running, let the screen sleep, or end sessions.
 - **What's keeping your Mac awake.** A window (and `wideawake why`) listing every app holding the Mac awake and which app started it.
-- **Automation.** Every action and setting is in the CLI. Links like `wideawake://on?duration=90m` work from Raycast, Alfred or scripts. Shortcuts, Siri and Spotlight get Keep Mac Awake, Keep Mac Awake Until, Toggle, Add Time, Let Mac Sleep, Is Mac Kept Awake and What's Keeping My Mac Awake, plus a Focus filter.
+- **Automation.** Every action and setting is in the CLI. Links like `wideawake://on?duration=90m` work from Raycast, Alfred or scripts. Shortcuts, Siri and Spotlight get Keep Mac Awake, Keep Mac Awake Until, Toggle, Add Time, Let Mac Sleep, Is Mac Kept Awake and What's Keeping My Mac Awake, plus a Focus filter. `wideawake mcp` is an MCP server for AI agents (`claude mcp add wideawake -- wideawake mcp`).
 - **Survives restarts.** Timers and indefinite sessions come back after a crash or restart. Quitting from the menu ends them.
 
 ## Editions

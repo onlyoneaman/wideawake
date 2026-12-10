@@ -30,7 +30,7 @@ public struct SessionOptions: Codable, Hashable, Sendable {
 }
 
 public enum SessionSource: String, Codable, Hashable, Sendable {
-    case menu, cli, url, shortcut, hotkey, trigger
+    case menu, cli, url, shortcut, hotkey, trigger, agent
 }
 
 public struct SessionRequest: Codable, Hashable, Sendable {

@@ -25,6 +25,9 @@ public enum AgentGuide {
     - `wideawake --help`, `wideawake <command> --help`
       Every command and option.
 
+    ## MCP
+    `wideawake mcp` is an MCP server over stdio with the tools keep_awake, extend_awake, let_sleep, awake_status and why_awake. Add it to Claude Code with `claude mcp add wideawake -- wideawake mcp`. Sessions it starts show in the menu as coming from an AI agent, and let_sleep with no id ends only those.
+
     ## Rules
     - Prefer `run` or `wait` over `on`. They end on their own, even if you are interrupted.
     - Always pass `--label` with a short description, so the user can see why the Mac is awake.

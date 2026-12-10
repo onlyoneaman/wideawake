@@ -23,7 +23,7 @@ struct WideAwakeCLI: ParsableCommand {
         subcommands: [
             On.self, Off.self, Toggle.self, Extend.self, Status.self,
             Run.self, Wait.self, WhileApp.self, Watch.self,
-            Triggers.self, SettingsCommand.self, Open.self, Lid.self, Why.self, Agents.self, Version.self,
+            Triggers.self, SettingsCommand.self, Open.self, Lid.self, Why.self, Agents.self, MCP.self, Version.self,
         ],
         defaultSubcommand: Status.self
     )
@@ -78,6 +78,10 @@ struct On: ParsableCommand {
     }
 
     func makeRequest() throws -> SessionRequest {
+        try Self.request(duration: duration, until: until, options: flags.options, label: flags.label, source: .cli)
+    }
+
+    static func request(duration: String?, until: String?, options: SessionOptions, label: String?, source: SessionSource) throws -> SessionRequest {
         let now = Date()
         let end: EndCondition
         if let until {
@@ -94,7 +98,7 @@ struct On: ParsableCommand {
         } else {
             end = .indefinite
         }
-        return SessionRequest(end: end, options: flags.options, source: .cli, label: flags.label)
+        return SessionRequest(end: end, options: options, source: source, label: label)
     }
 }
 
