@@ -175,7 +175,8 @@ delegate.state.recoverAtLaunch()
 let state = delegate.state
 let watchdog = DispatchSource.makeTimerSource(queue: .global())
 watchdog.schedule(deadline: .now() + 5, repeating: 5, leeway: .seconds(1))
-watchdog.setEventHandler { state.reassertIfNeeded() }
+// Top-level closures are main-actor isolated; this one runs on a global queue.
+watchdog.setEventHandler { @Sendable [state] in state.reassertIfNeeded() }
 watchdog.resume()
 
 if let source = IOPSNotificationCreateRunLoopSource({ _ in
