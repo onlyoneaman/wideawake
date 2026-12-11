@@ -38,7 +38,7 @@ extension ControlRequest {
     }
 }
 
-/// `wideawake://on?duration=2h&display=1&lid=1&then=sleep&label=Render`, `wideawake://on?until=18:30`, `wideawake://on?app=com.apple.dt.Xcode`,
+/// `wideawake://on?duration=2h&display=1&lid=1&label=Render`, `wideawake://on?until=18:30`, `wideawake://on?app=com.apple.dt.Xcode`,
 /// `wideawake://off`, `wideawake://off?all=1`, `wideawake://toggle?duration=1h`, `wideawake://extend?duration=15m`.
 public enum URLCommand {
     public static func parse(_ url: URL, now: Date = Date()) throws -> ControlRequest {
@@ -59,13 +59,9 @@ public enum URLCommand {
         }
 
         func request() throws -> SessionRequest {
-            var then: EndAction?
-            if let value = query["then"] {
-                // Links can come from any web page, so they may not shut the Mac down.
-                guard let action = EndAction(rawValue: value.lowercased()), action != .shutDown else { throw URLCommandError.badValue("then", value) }
-                then = action
-            }
-            let options = SessionOptions(keepDisplayOn: try flag("display"), lidClosed: try flag("lid"), then: then)
+            // Links can come from any web page, so they can't sleep, lock or shut down the Mac: no `then`.
+            if let value = query["then"] { throw URLCommandError.badValue("then", value) }
+            let options = SessionOptions(keepDisplayOn: try flag("display"), lidClosed: try flag("lid"))
             let label = query["label"].flatMap { $0.isEmpty ? nil : $0 }
             if let app = query["app"] {
                 let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-"))

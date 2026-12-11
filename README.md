@@ -76,7 +76,6 @@ Claude Code, Codex, Cursor and other agents can keep the Mac awake while they wo
 ```
 wideawake://on?duration=90m&display=1&label=Render
 wideawake://on?until=18:30
-wideawake://on?duration=2h&then=sleep   (then sleep or lock; links can't shut down)
 wideawake://on?app=com.apple.dt.Xcode   (while an app is open)
 wideawake://toggle
 wideawake://extend?duration=15m
@@ -84,7 +83,7 @@ wideawake://off            wideawake://off?all=1
 wideawake://settings/lid   wideawake://diagnostics
 ```
 
-Any web page can open a link, so links can't turn on lid-closed mode unless you allow it in Settings › Automation, and can never shut the Mac down.
+Any web page can open a link, so links can't turn on lid-closed mode unless you allow it in Settings › Automation, and can never sleep, lock or shut down the Mac when a session ends.
 
 ## How lid-closed mode works
 

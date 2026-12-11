@@ -178,9 +178,8 @@ import Testing
         #expect(!EndReason.safety(.batteryFloor(percent: 10)).runsEndAction)
     }
 
-    @Test func linksMaySleepOrLockButNotShutDown() throws {
-        guard case .start(let request) = try URLCommand.parse(URL(string: "wideawake://on?duration=1h&then=sleep")!) else { Issue.record("not a start"); return }
-        #expect(request.options.then == .sleep)
+    @Test func linksCannotSetAnEndAction() {
+        #expect(throws: URLCommandError.badValue("then", "sleep")) { try URLCommand.parse(URL(string: "wideawake://on?duration=1h&then=sleep")!) }
         #expect(throws: URLCommandError.badValue("then", "shutdown")) { try URLCommand.parse(URL(string: "wideawake://on?then=shutdown")!) }
     }
 

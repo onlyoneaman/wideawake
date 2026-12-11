@@ -49,24 +49,29 @@ final class DriveKeeper {
         let stamp = Data(Date().ISO8601Format().utf8)
         for drive in drives() {
             let file = drive.appendingPathComponent(fileName)
-            do {
-                if !FileManager.default.fileExists(atPath: file.path) {
-                    guard FileManager.default.createFile(atPath: file.path, contents: nil) else {
-                        failures.append("\(drive.lastPathComponent): can't create \(fileName)")
-                        continue
-                    }
-                }
-                let handle = try FileHandle(forWritingTo: file)
-                defer { try? handle.close() }
-                try handle.truncate(atOffset: 0)
-                try handle.write(contentsOf: stamp)
-                try handle.synchronize()
+            if let problem = write(stamp, to: file) {
+                failures.append("\(drive.lastPathComponent): \(problem)")
+            } else {
                 written.append(file)
-            } catch {
-                failures.append("\(drive.lastPathComponent): \(error.localizedDescription)")
             }
         }
         return (written, failures)
+    }
+
+    /// A drive can hold anything at this path, including a link to one of the user's files,
+    /// so this never follows a symlink and only writes to a plain file with no other names.
+    nonisolated private static func write(_ data: Data, to file: URL) -> String? {
+        let fd = open(file.path, O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o644)
+        guard fd >= 0 else { return String(cString: strerror(errno)) }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1 else {
+            return "\(fileName) exists and isn't a plain file, so it was left alone"
+        }
+        guard ftruncate(fd, 0) == 0 else { return String(cString: strerror(errno)) }
+        let wrote = data.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, $0.count) }
+        guard wrote == data.count, fsync(fd) == 0 else { return String(cString: strerror(errno)) }
+        return nil
     }
 
     nonisolated private static func remove(_ files: Set<URL>) {
