@@ -265,7 +265,7 @@ final class AppModel {
         }
         response.settings = settings
         response.launchAtLogin = launchAtLogin
-        response.lidHelper = lidHelper.map { $0.availability == .ready ? "Installed" : $0.availability.message }
+        response.lidHelper = lidHelper?.availability
         response.edition = Self.edition
         if response.status == nil { response.status = coordinator.status(appVersion: appVersion) }
         return response

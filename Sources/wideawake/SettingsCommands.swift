@@ -244,12 +244,17 @@ struct Lid: ParsableCommand {
         try reportingErrors {
             let response = try AppBridge.sendChecked(.lidHelper(LidHelperAction(rawValue: action.rawValue)!))
             switch action {
-            case .status: print("Lid helper: \(response.lidHelper ?? "not available")")
-            case .install: print("Asked macOS to add the helper. \(response.lidHelper ?? "")")
+            case .status: print("Lid helper: \(Self.describe(response.lidHelper))")
+            case .install: print("Asked macOS to add the helper. \(Self.describe(response.lidHelper))")
             case .uninstall: print("Removing the helper.")
             }
             if let lid = response.status?.lid, lid != .idle { print("Lid-closed mode: \(lid.description)") }
         }
+    }
+
+    static func describe(_ availability: LidAvailability?) -> String {
+        guard let availability else { return "not available" }
+        return availability == .ready ? "Installed" : availability.message
     }
 }
 

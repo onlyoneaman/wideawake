@@ -10,7 +10,7 @@ import Foundation
     func status(reply: @escaping @Sendable (Bool, String) -> Void)
 }
 
-public enum LidAvailability: Equatable, Sendable {
+public enum LidAvailability: Codable, Hashable, Sendable {
     case ready
     case notInstalled
     case needsApproval

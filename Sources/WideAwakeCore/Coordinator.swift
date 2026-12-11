@@ -323,13 +323,13 @@ public final class Coordinator {
         if !policy.lidClosed { lidEnableFailed = false }
 
         guard let lid else {
-            lidState = policy.lidClosed ? .unavailable("Lid-closed mode is not available in this build.") : .idle
+            lidState = policy.lidClosed ? .unavailable(.notInThisBuild) : .idle
             return
         }
 
         let wanted = policy.lidClosed && pause == nil
         if wanted, !lidApplied, lid.availability != .ready {
-            lidState = .unavailable(lid.availability.message)
+            lidState = .unavailable(.helper(lid.availability))
             return
         }
 
@@ -362,9 +362,9 @@ public final class Coordinator {
         if let pause {
             lidState = .paused(pause)
         } else if lidEnableFailed {
-            lidState = .unavailable("The lid helper could not turn lid-closed mode on.")
+            lidState = .unavailable(.couldNotTurnOn)
         } else {
-            lidState = lidApplied ? .active : .unavailable("Turning on lid-closed mode…")
+            lidState = lidApplied ? .active : .unavailable(.turningOn)
         }
     }
 

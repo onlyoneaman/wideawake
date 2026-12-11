@@ -158,3 +158,13 @@ import Testing
         #expect(settings.lockWhenLidCloses)
     }
 }
+
+@Suite struct LidStateCodingTests {
+    @Test func unavailableReasonSurvivesTheSocket() throws {
+        for state in [LidState.unavailable(.helper(.failed("denied"))), .unavailable(.turningOn), .unavailable(.helper(.needsApproval))] {
+            let data = try ControlCoding.encoder.encode(state)
+            #expect(try ControlCoding.decoder.decode(LidState.self, from: data) == state)
+        }
+        #expect(LidState.unavailable(.helper(.failed("denied"))).description == "denied")
+    }
+}

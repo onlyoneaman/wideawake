@@ -112,7 +112,7 @@ struct AddTimeIntent: AppIntent {
     @Parameter(title: "Minutes", default: 30, inclusiveRange: (1, 1440))
     var minutes: Int
 
-    static var parameterSummary: some ParameterSummary { Summary("Add \(\.$minutes) minutes") }
+    static var parameterSummary: some ParameterSummary { Summary("Add \(\.$minutes) min") }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {

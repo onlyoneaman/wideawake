@@ -124,7 +124,7 @@ final class Harness {
         h.coordinator.start(SessionRequest(end: .indefinite, options: .init(lidClosed: true), source: .menu))
         await h.settle()
         #expect(h.lid.calls.isEmpty)
-        #expect(h.coordinator.lidState == .unavailable(LidAvailability.notInstalled.message))
+        #expect(h.coordinator.lidState == .unavailable(.helper(.notInstalled)))
         #expect(h.assertions.system, "the plain session still keeps the Mac awake")
     }
 

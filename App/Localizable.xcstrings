@@ -1661,7 +1661,7 @@
         }
       }
     },
-    "Add ${minutes} minutes": {
+    "Add ${minutes} min": {
       "comment": "Shortcuts parameter summary; ${minutes} is a number. Use a form that reads right for any number.",
       "extractionState": "manual",
       "localizations": {
@@ -4564,7 +4564,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скопировать инструкции для ИИ-агентов"
+            "value": "Копировать инструкции для ИИ"
           }
         }
       }

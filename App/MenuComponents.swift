@@ -109,9 +109,8 @@ struct NoticeView: View {
             switch coordinator.lidState {
             case .paused(let reason):
                 notice(String(localized: "\(reason.description). Closing the lid will put the Mac to sleep."), symbol: "pause.circle")
-            case .unavailable(let message) where model.lidHelper?.availability == .ready:
-                // The coordinator stores this message in English; it is also a key in the catalog.
-                notice(String(localized: String.LocalizationValue(message)), symbol: "exclamationmark.triangle")
+            case .unavailable(let reason) where model.lidHelper?.availability == .ready:
+                notice(reason.description, symbol: "exclamationmark.triangle")
             default:
                 EmptyView()
             }
