@@ -75,8 +75,10 @@ struct GeneralSettings: View {
                 }
             }
             Section("New sessions") {
-                Toggle("Keep the screen on by default", isOn: setting(model, \.keepDisplayOnByDefault))
-                if model.lidHelper != nil {
+                if model.coordinator.managedPolicy.allowKeepScreenOn {
+                    Toggle("Keep the screen on by default", isOn: setting(model, \.keepDisplayOnByDefault))
+                }
+                if model.lidHelper != nil, model.coordinator.managedPolicy.allowLidClosedMode {
                     Toggle("Stay awake with the lid closed by default", isOn: setting(model, \.lidClosedByDefault))
                 }
                 LabeledContent("Durations in the menu") {

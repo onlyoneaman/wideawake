@@ -200,7 +200,8 @@ public final class Coordinator {
     }
 
     public func status(appVersion: String) -> ControlStatus {
-        ControlStatus(sessions: sessions, policy: policy, lid: lidState, power: power, thermal: thermal, appVersion: appVersion, stats: stats)
+        ControlStatus(sessions: sessions, policy: policy, lid: lidState, power: power, thermal: thermal, appVersion: appVersion, stats: stats,
+                      managed: managedPolicy.isEmpty ? nil : managedPolicy)
     }
 
     /// The single entry point for the CLI socket, URL scheme and Shortcuts.

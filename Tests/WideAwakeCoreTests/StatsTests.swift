@@ -71,3 +71,13 @@ import Testing
         #expect(capped.end == .until(t0.addingTimeInterval(1800)))
     }
 }
+
+@Suite @MainActor struct ManagedStatusTests {
+    @Test func statusCarriesTheLimits() throws {
+        let h = Harness()
+        #expect(h.coordinator.status(appVersion: "t").managed == nil)
+        h.coordinator.managedPolicy = ManagedPolicy(maxSessionMinutes: 240, allowLidClosedMode: false)
+        let data = try ControlCoding.encoder.encode(h.coordinator.status(appVersion: "t"))
+        #expect(try ControlCoding.decoder.decode(ControlStatus.self, from: data).managed == ManagedPolicy(maxSessionMinutes: 240, allowLidClosedMode: false))
+    }
+}

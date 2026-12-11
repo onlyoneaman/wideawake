@@ -2,7 +2,7 @@ import Foundation
 
 /// Limits an organization can set with a configuration profile for the `ai.amankumar.wideawake`
 /// domain. Only values the profile forces count, so a user can't loosen them with `defaults write`.
-public struct ManagedPolicy: Equatable, Sendable {
+public struct ManagedPolicy: Codable, Equatable, Sendable {
     /// `MaxSessionMinutes`: timed sessions are capped at this length, and sessions with no end
     /// become timed ones. Sessions tied to an app, a command, a file or a trigger are not capped.
     public var maxSessionMinutes: Int?

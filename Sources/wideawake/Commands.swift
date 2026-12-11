@@ -73,7 +73,7 @@ struct On: ParsableCommand {
         try reportingErrors {
             let request = try makeRequest()
             let response = try AppBridge.sendChecked(.start(request))
-            if let session = response.session { print("Awake. " + Output.describe(session)) }
+            if let text = Output.sessionText(response, prefix: "Awake. ") { print(text) }
         }
     }
 
@@ -160,8 +160,8 @@ struct Toggle: ParsableCommand {
             on.duration = duration
             on.flags = flags
             let response = try AppBridge.sendChecked(.toggle(try on.makeRequest()))
-            if let session = response.session {
-                print("Awake. " + Output.describe(session))
+            if let text = Output.sessionText(response, prefix: "Awake. ") {
+                print(text)
             } else {
                 print("Turned off.")
             }
@@ -180,8 +180,8 @@ struct Extend: ParsableCommand {
             let seconds: TimeInterval
             do { seconds = try DurationParser.parse(duration) } catch let error as DurationParseError { throw CLIError(description: error.description) }
             let response = try AppBridge.sendChecked(.extend(seconds: seconds))
-            guard let session = response.session else { throw CLIError(description: "No main session is running. Start one with `wideawake on`.") }
-            print(Output.describe(session))
+            guard let text = Output.sessionText(response) else { throw CLIError(description: "No main session is running. Start one with `wideawake on`.") }
+            print(text)
         }
     }
 }

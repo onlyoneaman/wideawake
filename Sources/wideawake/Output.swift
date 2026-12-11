@@ -36,7 +36,22 @@ enum Output {
             lines.append("Battery: \(percent)%\(status.power.onExternalPower ? ", plugged in" : "")")
         }
         if status.thermal >= .serious { lines.append("Heat: the Mac is running \(status.thermal.description).") }
+        if let note = managedNote(status) { lines.append(note) }
         return lines.joined(separator: "\n")
+    }
+
+    static func managedNote(_ status: ControlStatus?) -> String? {
+        guard let managed = status?.managed else { return nil }
+        var limits: [String] = []
+        if let minutes = managed.maxSessionMinutes { limits.append("sessions up to \(RemainingFormatter.string(for: TimeInterval(minutes * 60)))") }
+        if !managed.allowKeepScreenOn { limits.append("no keep-screen-on") }
+        if !managed.allowLidClosedMode { limits.append("no lid-closed mode") }
+        return "Limited by your organization: " + limits.joined(separator: ", ") + "."
+    }
+
+    static func sessionText(_ response: ControlResponse, prefix: String = "") -> String? {
+        guard let session = response.session else { return nil }
+        return ([prefix + describe(session)] + [managedNote(response.status)].compactMap { $0 }).joined(separator: "\n")
     }
 
     static func whyText(_ report: SleepReport) -> String {

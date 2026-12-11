@@ -75,9 +75,12 @@ public struct ControlStatus: Codable, Sendable {
     public var thermal: ThermalLevel
     public var appVersion: String
     public var stats: UsageStats?
+    /// Limits set by a configuration profile, or nil when there are none.
+    public var managed: ManagedPolicy?
 
-    public init(sessions: [Session], policy: EffectivePolicy, lid: LidState, power: PowerSnapshot, thermal: ThermalLevel, appVersion: String, stats: UsageStats? = nil) {
+    public init(sessions: [Session], policy: EffectivePolicy, lid: LidState, power: PowerSnapshot, thermal: ThermalLevel, appVersion: String, stats: UsageStats? = nil, managed: ManagedPolicy? = nil) {
         self.stats = stats
+        self.managed = managed
         self.sessions = sessions
         self.policy = policy
         self.lid = lid

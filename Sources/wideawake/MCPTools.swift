@@ -67,16 +67,16 @@ enum MCPTools {
             guard (duration == nil) != (until == nil) else { throw CLIError(description: "Give exactly one of duration or until.") }
             let options = SessionOptions(keepDisplayOn: arguments["display"] as? Bool ?? false, lidClosed: arguments["lid"] as? Bool ?? false)
             let request = try On.request(duration: duration, until: until, options: options, label: arguments["label"] as? String, source: .agent)
-            guard let session = try AppBridge.sendChecked(.start(request)).session else { throw CLIError(description: "The app didn't start a session.") }
-            return "Awake. " + Output.describe(session)
+            guard let text = Output.sessionText(try AppBridge.sendChecked(.start(request)), prefix: "Awake. ") else { throw CLIError(description: "The app didn't start a session.") }
+            return text
         case "extend_awake":
             let text = arguments["duration"] as? String ?? ""
             let seconds: TimeInterval
             do { seconds = try DurationParser.parse(text) } catch let error as DurationParseError { throw CLIError(description: error.description) }
-            guard let session = try AppBridge.sendChecked(.extend(seconds: seconds)).session else {
+            guard let text = Output.sessionText(try AppBridge.sendChecked(.extend(seconds: seconds))) else {
                 throw CLIError(description: "No main timed session is running. Start one with keep_awake.")
             }
-            return Output.describe(session)
+            return text
         case "let_sleep":
             let sessions = try AppBridge.sendChecked(.status).status?.sessions ?? []
             let targets: [Session]
