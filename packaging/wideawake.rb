@@ -20,8 +20,10 @@ cask "wideawake" do
   uninstall quit: "ai.amankumar.wideawake"
 
   zap trash: [
+    "~/Library/Caches/ai.amankumar.wideawake",
     "~/Library/Containers/ai.amankumar.wideawake",
     "~/Library/Group Containers/2NFSJ4RCQB.ai.amankumar.wideawake",
+    "~/Library/HTTPStorages/ai.amankumar.wideawake",
     "~/Library/Preferences/ai.amankumar.wideawake.plist",
   ]
 end

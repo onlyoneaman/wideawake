@@ -110,6 +110,7 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { model.refreshLaunchAtLogin() }
         .onDisappear(perform: stopRecording)
     }
 

@@ -11298,6 +11298,66 @@
         }
       }
     },
+    "Not Now": {
+      "comment": "Button in the first-launch question.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はしない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora não"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сейчас"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後再說"
+          }
+        }
+      }
+    },
     "Not set up yet. Open Settings › Lid Closed, or run `wideawake lid install`.": {
       "extractionState": "manual",
       "localizations": {
@@ -11891,6 +11951,66 @@
         }
       }
     },
+    "Open at Login": {
+      "comment": "Button in the first-launch question.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Anmeldung öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir al iniciar sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir à la connexion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン時に開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 시 열기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ao iniciar sessão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывать при входе"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录时打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入時打開"
+          }
+        }
+      }
+    },
     "Open Login Items": {
       "comment": "Button that opens System Settings › General › Login Items",
       "extractionState": "manual",
@@ -11947,6 +12067,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть «Объекты входа»"
+          }
+        }
+      }
+    },
+    "Open Wide Awake when you log in?": {
+      "comment": "First-launch question.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake bei der Anmeldung öffnen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Abrir Wide Awake al iniciar sesión?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Wide Awake à l’ouverture de session ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン時に Wide Awake を開きますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인할 때 Wide Awake를 열까요?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir o Wide Awake ao iniciar sessão?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывать Wide Awake при входе в систему?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录时打开 Wide Awake？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入時打開 Wide Awake？"
           }
         }
       }
@@ -19945,6 +20125,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wide Awake еще запускается. Повторите попытку через мгновение."
+          }
+        }
+      }
+    },
+    "Wide Awake lives in the menu bar. Opening it at login keeps your triggers working and brings back a session that was running before a restart. You can change this in Settings › General.": {
+      "comment": "First-launch question, explanation under the title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake lebt in der Menüleiste. Wird es bei der Anmeldung geöffnet, funktionieren deine Auslöser weiter und eine Sitzung, die vor einem Neustart lief, kommt zurück. Du kannst das unter Einstellungen › Allgemein ändern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake vive en la barra de menús. Si se abre al iniciar sesión, tus activadores siguen funcionando y vuelve la sesión que estaba activa antes de reiniciar. Puedes cambiarlo en Ajustes › General."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake se trouve dans la barre des menus. S’il s’ouvre à l’ouverture de session, vos déclencheurs continuent de fonctionner et la session en cours avant un redémarrage reprend. Vous pouvez modifier ce choix dans Réglages › Général."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake はメニューバーで動作します。ログイン時に開くと、トリガが動作し続け、再起動前に実行中だったセッションも再開されます。この設定は「設定」›「一般」で変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake는 메뉴 막대에서 실행됩니다. 로그인할 때 열면 트리거가 계속 작동하고 재시동 전에 실행 중이던 세션이 다시 시작됩니다. 설정 › 일반에서 변경할 수 있습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Wide Awake fica na barra de menus. Se ele abrir ao iniciar sessão, seus gatilhos continuam funcionando e a sessão que estava ativa antes de reiniciar volta. Você pode mudar isso em Ajustes › Geral."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake работает в строке меню. Если открывать его при входе в систему, триггеры продолжат работать, а сеанс, шедший до перезагрузки, возобновится. Это можно изменить в разделе «Настройки» › «Основные»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake 位于菜单栏中。登录时打开它，触发器会继续工作，重启前正在运行的会话也会恢复。你可以在“设置”›“通用”中更改此项。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Awake 位於選單列中。登入時打開它，觸發條件會繼續運作，重新啟動前正在執行的工作階段也會恢復。你可以在「設定」›「一般」中更改此項目。"
           }
         }
       }

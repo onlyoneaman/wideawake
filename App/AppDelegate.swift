@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openDiagnostics: { [weak self] in self?.showDiagnostics() }
         )
         WideAwakeShortcuts.updateAppShortcutParameters()
+        DispatchQueue.main.async { LoginOffer.presentIfNeeded(model: model) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

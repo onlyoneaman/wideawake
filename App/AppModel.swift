@@ -193,6 +193,12 @@ final class AppModel {
         } catch {
             log.error("Launch at login change failed: \(error.localizedDescription, privacy: .public)")
         }
+        if enabled, SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        refreshLaunchAtLogin()
+    }
+
+    /// The user can also change this in System Settings › General › Login Items.
+    func refreshLaunchAtLogin() {
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
