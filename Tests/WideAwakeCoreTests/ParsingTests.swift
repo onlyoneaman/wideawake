@@ -168,3 +168,25 @@ import Testing
         #expect(LidState.unavailable(.helper(.failed("denied"))).description == "denied")
     }
 }
+
+@Suite struct EndActionTests {
+    @Test func onlyEndingsTheSessionReachedRunTheAction() {
+        #expect(EndReason.expired.runsEndAction)
+        #expect(EndReason.clientDisconnected.runsEndAction)
+        #expect(!EndReason.stopped.runsEndAction)
+        #expect(!EndReason.replaced.runsEndAction)
+        #expect(!EndReason.safety(.batteryFloor(percent: 10)).runsEndAction)
+    }
+
+    @Test func linksMaySleepOrLockButNotShutDown() throws {
+        guard case .start(let request) = try URLCommand.parse(URL(string: "wideawake://on?duration=1h&then=sleep")!) else { Issue.record("not a start"); return }
+        #expect(request.options.then == .sleep)
+        #expect(throws: URLCommandError.badValue("then", "shutdown")) { try URLCommand.parse(URL(string: "wideawake://on?then=shutdown")!) }
+    }
+
+    @Test func sessionsSavedBeforeEndActionsStillLoad() throws {
+        let options = try JSONDecoder().decode(SessionOptions.self, from: Data(#"{"keepDisplayOn": true, "lidClosed": false}"#.utf8))
+        #expect(options == SessionOptions(keepDisplayOn: true))
+        #expect(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).keepDrivesAwake == false)
+    }
+}

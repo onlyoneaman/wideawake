@@ -26,6 +26,19 @@ final class Notifier {
         post(title: String(localized: "Your Mac didn't lock when the lid closed"), body: message)
     }
 
+    func shuttingDownSoon() {
+        post(title: String(localized: "Shutting down in 1 minute"), body: String(localized: "The session ended. Start a new one to cancel."))
+    }
+
+    func endActionFailed(_ action: EndAction, _ message: String) {
+        let title = switch action {
+        case .sleep: String(localized: "Your Mac didn't go to sleep")
+        case .lock: String(localized: "Your Mac didn't lock")
+        case .shutDown: String(localized: "Your Mac didn't shut down")
+        }
+        post(title: title, body: message)
+    }
+
     /// Only for endings the user didn't cause and wouldn't otherwise notice.
     static func endedMessage(_ reason: EndReason, _ session: Session) -> String? {
         guard session.request.source != .trigger else { return nil }

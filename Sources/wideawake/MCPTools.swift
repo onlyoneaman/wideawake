@@ -18,6 +18,8 @@ enum MCPTools {
                     "display": ["type": "boolean", "description": "Keep the screen on too. Default false."],
                     "lid": ["type": "boolean", "description": "Stay awake with the lid closed. Only if the user asked. Default false."],
                     "label": ["type": "string", "description": "Shown in the menu bar, like the task name."],
+                    "then": ["type": "string", "enum": EndAction.allCases.map(\.rawValue),
+                             "description": "What the Mac does when the time runs out, if nothing else keeps it awake. Only if the user asked. Not run when let_sleep ends the session."],
                 ],
                 "additionalProperties": false,
             ],
@@ -65,7 +67,12 @@ enum MCPTools {
             let duration = arguments["duration"] as? String
             let until = arguments["until"] as? String
             guard (duration == nil) != (until == nil) else { throw CLIError(description: "Give exactly one of duration or until.") }
-            let options = SessionOptions(keepDisplayOn: arguments["display"] as? Bool ?? false, lidClosed: arguments["lid"] as? Bool ?? false)
+            var then: EndAction?
+            if let value = arguments["then"] as? String {
+                guard let action = EndAction(rawValue: value) else { throw CLIError(description: "then must be sleep, lock or shutdown.") }
+                then = action
+            }
+            let options = SessionOptions(keepDisplayOn: arguments["display"] as? Bool ?? false, lidClosed: arguments["lid"] as? Bool ?? false, then: then)
             let request = try On.request(duration: duration, until: until, options: options, label: arguments["label"] as? String, source: .agent)
             guard let text = Output.sessionText(try AppBridge.sendChecked(.start(request)), prefix: "Awake. ") else { throw CLIError(description: "The app didn't start a session.") }
             return text

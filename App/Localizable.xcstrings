@@ -1,6 +1,66 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ can switch sleep back on, which puts the Mac to sleep with the lid closed. If that happens, update %@ or quit it while the lid is closed.": {
+      "comment": "Warning. Both %@ are the same app name, such as AlDente.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kann den Ruhezustand wieder einschalten, sodass der Mac bei geschlossenem Deckel einschläft. Passiert das, aktualisiere %1$@ oder beende es, solange der Deckel zu ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ puede volver a activar el reposo, lo que hace que el Mac entre en reposo con la tapa cerrada. Si ocurre, actualiza %1$@ o ciérralo mientras la tapa esté cerrada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ peut réactiver la veille, ce qui met le Mac en veille capot fermé. Si cela arrive, mettez %1$@ à jour ou quittez-le tant que le capot est fermé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ がスリープを再び有効にし、蓋を閉じた Mac がスリープすることがあります。その場合は %1$@ をアップデートするか、蓋を閉じている間は終了してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) 잠자기를 다시 켜서 덮개를 닫은 Mac이 잠자기 상태로 전환될 수 있습니다. 이런 일이 생기면 %1$@을(를) 업데이트하거나 덮개를 닫는 동안 종료하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %1$@ pode reativar o repouso, o que faz o Mac entrar em repouso com a tampa fechada. Se isso acontecer, atualize o %1$@ ou encerre-o enquanto a tampa estiver fechada."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ может снова включить сон, и Mac с закрытой крышкой уснет. Если так случится, обновите %1$@ или закройте его, пока крышка закрыта."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 可能会重新开启睡眠，导致合盖的 Mac 进入睡眠。如果出现这种情况，请更新 %1$@，或在合盖期间退出它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 可能會重新開啟睡眠，導致闔上螢幕的 Mac 進入睡眠。若發生這種情況，請更新 %1$@，或在闔上螢幕期間結束它。"
+          }
+        }
+      }
+    },
     "%@ charging": {
       "comment": "Battery status; the value is a percentage",
       "extractionState": "manual",
@@ -2130,6 +2190,306 @@
           "stringUnit": {
             "state": "translated",
             "value": "Также завершить сеансы, запущенные командами Терминала, приложениями и триггерами."
+          }
+        }
+      }
+    },
+    "Do Nothing": {
+      "comment": "Menu choice: nothing happens when the session ends.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts tun"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hacer nada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne rien faire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何もしない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아무것도 안 함"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não fazer nada"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ничего не делать"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不执行操作"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不執行動作"
+          }
+        }
+      }
+    },
+    "Drives": {
+      "comment": "Settings section title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufwerke"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disques"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドライブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "드라이브"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диски"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁碟"
+          }
+        }
+      }
+    },
+    "Keep external drives awake during sessions": {
+      "comment": "Settings toggle.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Externe Laufwerke während Sitzungen wach halten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener activos los discos externos durante las sesiones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder les disques externes éveillés pendant les sessions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッション中は外部ドライブをスリープさせない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세션 중 외장 드라이브를 깨어 있게 유지"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manter os discos externos ativos durante as sessões"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не давать внешним дискам засыпать во время сеансов"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话期间让外置磁盘保持唤醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作階段期間讓外接磁碟保持喚醒"
+          }
+        }
+      }
+    },
+    "Lock the Screen": {
+      "comment": "Menu choice: lock the screen when the session ends.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirm sperren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear pantalla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouiller l’écran"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面をロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 잠금"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear Tela"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать экран"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定屏幕"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定螢幕"
+          }
+        }
+      }
+    },
+    "macOS didn't allow Wide Awake to shut down the Mac.": {
+      "comment": "Notification body when shutting down failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat Wide Awake nicht erlaubt, den Mac auszuschalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no permitió que Wide Awake apagara el Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS n’a pas autorisé Wide Awake à éteindre le Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS が Wide Awake による Mac のシステム終了を許可しませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS에서 Wide Awake가 Mac을 종료하도록 허용하지 않았습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS não permitiu que o Wide Awake desligasse o Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS не разрешила Wide Awake выключить Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 不允许 Wide Awake 将 Mac 关机。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 不允許 Wide Awake 將 Mac 關機。"
           }
         }
       }
@@ -13611,6 +13971,126 @@
         }
       }
     },
+    "Shut Down": {
+      "comment": "Menu choice: shut the Mac down when the session ends. Matches the Apple menu's Shut Down.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Éteindre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム終了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 종료"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desligar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關機"
+          }
+        }
+      }
+    },
+    "Shutting down in 1 minute": {
+      "comment": "Notification title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschalten in 1 Minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagando en 1 minuto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extinction dans 1 minute"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1分後にシステムを終了します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1분 후 시스템 종료"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desligando em 1 minuto"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключение через 1 минуту"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 分钟后关机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 分鐘後關機"
+          }
+        }
+      }
+    },
     "since %@": {
       "comment": "Session detail; the value is a time of day",
       "extractionState": "manual",
@@ -13667,6 +14147,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "с %@"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "comment": "Menu choice: put the Mac to sleep when the session ends. Verb, matches the Apple menu's Sleep.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhezustand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suspendre l’activité"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repouso"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим сна"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠"
           }
         }
       }
@@ -15565,6 +16105,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "экран нельзя оставить включенным"
+          }
+        }
+      }
+    },
+    "The session ended. Start a new one to cancel.": {
+      "comment": "Notification body under Shutting down in 1 minute.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sitzung ist beendet. Starte eine neue, um abzubrechen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión ha terminado. Inicia otra para cancelar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La session est terminée. Lancez-en une nouvelle pour annuler."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションが終了しました。キャンセルするには新しいセッションを開始してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세션이 끝났습니다. 취소하려면 새 세션을 시작하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sessão terminou. Inicie outra para cancelar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеанс завершен. Чтобы отменить, начните новый."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话已结束。开始新会话即可取消。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作階段已結束。開始新的工作階段即可取消。"
           }
         }
       }
@@ -18456,6 +19056,66 @@
         }
       }
     },
+    "What the Mac does when this session ends by itself and nothing else keeps it awake": {
+      "comment": "Tooltip for the When It Ends menu row.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was der Mac tut, wenn diese Sitzung von selbst endet und nichts anderes ihn wach hält"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que hace el Mac cuando esta sesión termina sola y nada más lo mantiene activo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que fait le Mac quand cette session se termine d’elle-même et que rien d’autre ne le garde éveillé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセッションが自動的に終了し、ほかに Mac をスリープさせないものがない場合の動作"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 세션이 스스로 끝나고 Mac을 깨어 있게 하는 다른 것이 없을 때 Mac이 할 동작"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que o Mac faz quando esta sessão termina sozinha e nada mais o mantém ativo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что сделает Mac, когда этот сеанс завершится сам и больше ничто не будет мешать ему уснуть"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此会话自行结束且没有其他内容让 Mac 保持唤醒时，Mac 要执行的操作"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此工作階段自行結束、且沒有其他項目讓 Mac 保持喚醒時，Mac 要執行的動作"
+          }
+        }
+      }
+    },
     "What's Keeping My Mac Awake": {
       "extractionState": "manual",
       "localizations": {
@@ -18629,6 +19289,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что не дает Mac уснуть"
+          }
+        }
+      }
+    },
+    "When It Ends": {
+      "comment": "Menu row label for what happens when the session ends. Keep it short.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al terminar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À la fin"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了時"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료 시"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao terminar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По окончании"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束時"
           }
         }
       }
@@ -19468,6 +20188,66 @@
         }
       }
     },
+    "Writes a tiny hidden file to each external and network drive once a minute, so they don't spin down or disconnect. The file is removed when the session ends.": {
+      "comment": "Caption under the drives toggle.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt einmal pro Minute eine winzige versteckte Datei auf jedes externe und Netzwerklaufwerk, damit es sich nicht abschaltet oder trennt. Die Datei wird entfernt, wenn die Sitzung endet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe un archivo oculto diminuto en cada disco externo y de red una vez por minuto para que no se detengan ni se desconecten. El archivo se elimina al terminar la sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrit un minuscule fichier masqué sur chaque disque externe et réseau une fois par minute, pour qu’ils ne se mettent pas en veille ni ne se déconnectent. Le fichier est supprimé à la fin de la session."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1分ごとに外部ドライブとネットワークドライブへ小さな非表示ファイルを書き込み、スリープや接続解除を防ぎます。ファイルはセッション終了時に削除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1분마다 외장 및 네트워크 드라이브에 작은 숨김 파일을 기록해 드라이브가 멈추거나 연결이 끊기지 않게 합니다. 세션이 끝나면 파일이 삭제됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grava um arquivo oculto minúsculo em cada disco externo e de rede uma vez por minuto, para que não parem de girar nem se desconectem. O arquivo é removido quando a sessão termina."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раз в минуту записывает крошечный скрытый файл на каждый внешний и сетевой диск, чтобы они не засыпали и не отключались. Файл удаляется, когда сеанс заканчивается."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每分钟向每个外置磁盘和网络磁盘写入一个很小的隐藏文件，防止其停转或断开连接。会话结束时会删除该文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每分鐘在每個外接磁碟與網路磁碟寫入一個很小的隱藏檔案，避免磁碟停止運轉或中斷連線。工作階段結束時會刪除該檔案。"
+          }
+        }
+      }
+    },
     "Yes, for %@ more.": {
       "comment": "The value is a duration such as “2h 5m”",
       "extractionState": "manual",
@@ -19884,6 +20664,126 @@
         }
       }
     },
+    "Your Mac didn't go to sleep": {
+      "comment": "Notification title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac ist nicht in den Ruhezustand gewechselt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Mac no entró en reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre Mac ne s’est pas suspendu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac がスリープしませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac이 잠자기 상태로 전환되지 않았습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu Mac não entrou em repouso"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не перешел в режим сна"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 未进入睡眠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 未進入睡眠"
+          }
+        }
+      }
+    },
+    "Your Mac didn't lock": {
+      "comment": "Notification title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac wurde nicht gesperrt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Mac no se bloqueó"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre Mac ne s’est pas verrouillé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac がロックされませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac이 잠기지 않았습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu Mac não foi bloqueado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не заблокировался"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 未锁定"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 未鎖定"
+          }
+        }
+      }
+    },
     "Your Mac didn't lock when the lid closed": {
       "extractionState": "manual",
       "localizations": {
@@ -19939,6 +20839,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac не заблокировался при закрытии крышки"
+          }
+        }
+      }
+    },
+    "Your Mac didn't shut down": {
+      "comment": "Notification title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac wurde nicht ausgeschaltet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Mac no se apagó"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre Mac ne s’est pas éteint"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac がシステム終了しませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac이 종료되지 않았습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu Mac não foi desligado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не выключился"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 未关机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 未關機"
           }
         }
       }

@@ -32,6 +32,7 @@ public enum AgentGuide {
     - Prefer `run` or `wait` over `on`. They end on their own, even if you are interrupted.
     - Always pass `--label` with a short description, so the user can see why the Mac is awake.
     - Only add `--lid` (stay awake with the lid closed) if the user asked for it. A closed MacBook running a long job gets warm.
+    - Only add `--then sleep`, `--then lock` or `--then shutdown` if the user asked for the Mac to do that when the task finishes.
     - Don't end sessions or change settings you didn't start unless the user asks.
     - Exit code 69 means the Wide Awake app isn't installed or couldn't start.
     """

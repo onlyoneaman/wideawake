@@ -17,15 +17,33 @@ public enum EndCondition: Codable, Hashable, Sendable {
     }
 }
 
+/// What the Mac does when a session ends by itself and no other session is keeping it awake.
+public enum EndAction: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
+    case sleep
+    case lock
+    case shutDown = "shutdown"
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .sleep: String(localized: "Sleep")
+        case .lock: String(localized: "Lock the Screen")
+        case .shutDown: String(localized: "Shut Down")
+        }
+    }
+}
+
 public struct SessionOptions: Codable, Hashable, Sendable {
     /// Keep the display lit, not just the system.
     public var keepDisplayOn: Bool
     /// Stay awake with the lid closed. Needs the privileged helper.
     public var lidClosed: Bool
+    public var then: EndAction?
 
-    public init(keepDisplayOn: Bool = false, lidClosed: Bool = false) {
+    public init(keepDisplayOn: Bool = false, lidClosed: Bool = false, then: EndAction? = nil) {
         self.keepDisplayOn = keepDisplayOn
         self.lidClosed = lidClosed
+        self.then = then
     }
 }
 
@@ -97,6 +115,14 @@ public enum EndReason: Codable, Hashable, Sendable {
         switch self {
         case .stopped, .replaced: false
         default: true
+        }
+    }
+
+    /// The session finished what it was waiting for, as opposed to being turned off or cut short.
+    public var runsEndAction: Bool {
+        switch self {
+        case .expired, .clientDisconnected, .appQuit, .fileIdle: true
+        default: false
         }
     }
 

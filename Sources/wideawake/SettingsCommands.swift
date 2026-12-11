@@ -67,6 +67,7 @@ struct SettingKey: Sendable {
         .bool("screen-default", "New sessions keep the screen on", \.keepDisplayOnByDefault),
         .bool("lid-default", "New sessions stay awake with the lid closed", \.lidClosedByDefault),
         .bool("lid-lock", "Lock the Mac when the lid closes in lid-closed mode", \.lockWhenLidCloses),
+        .bool("drives", "Keep external drives from spinning down during sessions", \.keepDrivesAwake),
         SettingKey(name: "when-locked", help: "What happens when the screen locks", values: "keep | screen-sleeps | end",
                    get: {
                        switch $0.lockBehavior {
@@ -144,8 +145,10 @@ struct SettingsCommand: ParsableCommand {
                     print(name.padding(toLength: width + 2, withPad: " ", startingAt: 0) + value.padding(toLength: valueWidth + 2, withPad: " ", startingAt: 0) + help)
                 }
                 line("login", response.launchAtLogin == true ? "on" : "off", "Open Wide Awake at login")
-                let lidKeys: Swift.Set<String> = ["lid-default", "lid-battery-floor", "lid-needs-power", "lid-heat", "links-close-lid"]
-                for key in SettingKey.all where response.lidHelper != nil || !lidKeys.contains(key.name) {
+                let lidKeys: Swift.Set<String> = ["lid-default", "lid-lock", "lid-battery-floor", "lid-needs-power", "lid-heat", "links-close-lid"]
+                let directOnly: Swift.Set<String> = ["drives"]
+                for key in SettingKey.all where (response.lidHelper != nil || !lidKeys.contains(key.name))
+                    && (response.edition != "App Store" || !directOnly.contains(key.name)) {
                     line(key.name, key.get(settings), key.help)
                 }
                 print("\nTriggers: \(settings.triggers.count). See `wideawake triggers`.")

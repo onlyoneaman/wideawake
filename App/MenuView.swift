@@ -28,6 +28,7 @@ struct MenuView: View {
             if let primary = coordinator.primary, primary.end.deadline != nil {
                 ExtendRow(model: model)
             }
+            if EndActionRunner.isAvailable { thenMenu }
             if showsSessionList {
                 Divider()
                 SessionList(model: model).padding(.horizontal, 8)
@@ -116,6 +117,31 @@ struct MenuView: View {
                 .transition(.opacity)
             }
         }
+    }
+
+    private var thenMenu: some View {
+        Menu {
+            Picker("When It Ends", selection: Binding(get: { model.currentThen }, set: { model.setThen($0) })) {
+                Text("Do Nothing").tag(EndAction?.none)
+                ForEach(EndAction.allCases) { Text($0.title).tag(EndAction?.some($0)) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack {
+                Text("When It Ends")
+                Spacer()
+                Text(model.currentThen?.title ?? String(localized: "Do Nothing")).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+            }
+            .font(.system(size: 13))
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .help("What the Mac does when this session ends by itself and nothing else keeps it awake")
     }
 
     private var whileMenu: some View {

@@ -23,8 +23,10 @@ Wide Awake keeps your Mac awake, then lets it sleep. It's a menu bar app for mac
 - **Lid closed.** Stay awake with the lid shut, on battery too, and the Mac locks as the lid closes (direct download only, see below).
 - **Safety.** Every session ends when the battery reaches a floor you pick (10% by default). Lid-closed mode pauses when the Mac runs hot, below its own battery level, or when unplugged if you ask. The built-in screen turns off when the lid closes, and when a lid session ends with the lid shut the Mac goes to sleep.
 - **Triggers.** Stay awake on its own while an app is open, while plugged in, above a battery level, while an external display or a named drive is connected, or during a schedule. A short power dropout doesn't end a trigger.
+- **When it ends.** A session can put the Mac to sleep, lock it, or shut it down once it ends by itself (time up, command finished, app quit), if nothing else is keeping the Mac awake. Shut down waits a minute so you can cancel by starting a session (direct download only).
+- **Drives.** Optionally keep external and network drives from spinning down or disconnecting during sessions (direct download only).
 - **When the screen locks.** Keep running, let the screen sleep, or end sessions.
-- **What's keeping your Mac awake.** A window (and `wideawake why`) listing every app holding the Mac awake and which app started it.
+- **What's keeping your Mac awake.** A window (and `wideawake why`) listing every app holding the Mac awake and which app started it. It also warns when AlDente is running, since AlDente 1.40 can switch sleep back on and end lid-closed mode.
 - **Automation.** Every action and setting is in the CLI. Links like `wideawake://on?duration=90m` work from Raycast, Alfred or scripts. Shortcuts, Siri and Spotlight get Keep Mac Awake, Keep Mac Awake Until, Toggle, Add Time, Let Mac Sleep, Is Mac Kept Awake and What's Keeping My Mac Awake, plus a Focus filter. `wideawake mcp` is an MCP server for AI agents (`claude mcp add wideawake -- wideawake mcp`).
 - **Stats.** How long it has kept the Mac awake, how much of that with the lid closed, and the longest session, in About Wide Awake and `wideawake stats`. Stored on the Mac only.
 - **Managed settings.** Organizations can cap session length and turn off lid-closed mode or keep-screen-on with a configuration profile. See [docs/managed-settings.md](docs/managed-settings.md).
@@ -36,6 +38,7 @@ Wide Awake keeps your Mac awake, then lets it sleep. It's a menu bar app for mac
 |---|---|---|
 | Sessions, triggers, safety, diagnostics, Shortcuts, links | Yes | Yes |
 | Lid-closed mode | No | Yes |
+| Sleep, lock or shut down when a session ends; keep drives awake | No | Yes |
 | `wideawake` CLI bundled | No (install it from the direct download) | Yes, Settings › Automation › Install |
 
 Mac App Store apps must be sandboxed and may not ask for root privileges ([App Review Guidelines 2.4.5](https://developer.apple.com/app-store/review/guidelines/#hardware-compatibility)). Lid-closed mode needs one, because no app-level API stops lid sleep: IOKit's own header says `PreventUserIdleSystemSleep` still lets the system "sleep for lid close". The App Store build is the same code compiled with `APP_STORE`, sandboxed, without the helper.
@@ -47,6 +50,7 @@ wideawake on                        # until turned off
 wideawake on 2h --display           # 2 hours, screen on
 wideawake on --until 18:30 --lid    # until 6:30 pm, lid closed allowed
 wideawake run -- npm run build      # awake while the command runs; exits with its status
+wideawake run --then sleep -- ./backup.sh   # then sleep, if nothing else keeps the Mac awake
 wideawake wait 4242                 # awake until process 4242 exits
 wideawake app "Final Cut Pro"       # awake while an app is open
 wideawake watch ~/Downloads/big.iso --idle 2m
@@ -72,6 +76,7 @@ Claude Code, Codex, Cursor and other agents can keep the Mac awake while they wo
 ```
 wideawake://on?duration=90m&display=1&label=Render
 wideawake://on?until=18:30
+wideawake://on?duration=2h&then=sleep   (then sleep or lock; links can't shut down)
 wideawake://on?app=com.apple.dt.Xcode   (while an app is open)
 wideawake://toggle
 wideawake://extend?duration=15m
@@ -79,7 +84,7 @@ wideawake://off            wideawake://off?all=1
 wideawake://settings/lid   wideawake://diagnostics
 ```
 
-Any web page can open a link, so links can't turn on lid-closed mode unless you allow it in Settings › Automation.
+Any web page can open a link, so links can't turn on lid-closed mode unless you allow it in Settings › Automation, and can never shut the Mac down.
 
 ## How lid-closed mode works
 

@@ -85,6 +85,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var keepDisplayOnByDefault = false
     public var lidClosedByDefault = false
     public var lockWhenLidCloses = true
+    /// Touch a hidden file on each external drive every minute during a session, so drives don't spin down.
+    public var keepDrivesAwake = false
     public var clickBehavior: ClickBehavior = .openMenu
     public var showCountdown = true
     public var lockBehavior: LockBehavior = .keepGoing
@@ -106,6 +108,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         keepDisplayOnByDefault = try c.decodeIfPresent(Bool.self, forKey: .keepDisplayOnByDefault) ?? fallback.keepDisplayOnByDefault
         lidClosedByDefault = try c.decodeIfPresent(Bool.self, forKey: .lidClosedByDefault) ?? fallback.lidClosedByDefault
         lockWhenLidCloses = try c.decodeIfPresent(Bool.self, forKey: .lockWhenLidCloses) ?? fallback.lockWhenLidCloses
+        keepDrivesAwake = try c.decodeIfPresent(Bool.self, forKey: .keepDrivesAwake) ?? fallback.keepDrivesAwake
         clickBehavior = try c.decodeIfPresent(ClickBehavior.self, forKey: .clickBehavior) ?? fallback.clickBehavior
         showCountdown = try c.decodeIfPresent(Bool.self, forKey: .showCountdown) ?? fallback.showCountdown
         lockBehavior = try c.decodeIfPresent(LockBehavior.self, forKey: .lockBehavior) ?? fallback.lockBehavior

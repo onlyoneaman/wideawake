@@ -30,6 +30,10 @@ final class AppModel {
     /// Opens a window or the menu; set by the app delegate.
     @ObservationIgnored var openUI: (UITarget) -> Void = { _ in }
     @ObservationIgnored private let notifier = Notifier()
+    @ObservationIgnored private lazy var endActions = EndActionRunner(notifier: notifier)
+    #if !APP_STORE
+    @ObservationIgnored private let driveKeeper = DriveKeeper()
+    #endif
     @ObservationIgnored private var policyObserver: NSObjectProtocol?
     @ObservationIgnored private let hotKey = HotKey()
     @ObservationIgnored private let events = SystemEvents()
@@ -73,11 +77,16 @@ final class AppModel {
         coordinator.onEvent = { [weak self] event in
             guard let self else { return }
             if event.kind == .lidReleased { self.sleepIfLidIsClosed() }
+            self.endActions.handle(event, coordinator: self.coordinator)
+            if case .ended = event.kind, event.session?.options.then != nil { self.nextOptions.then = nil }
             if self.settings.notifyWhenSessionsEndOnTheirOwn { self.notifier.handle(event) }
         }
         coordinator.onSessionsChanged = { [weak self] sessions in
             SettingsStore.saveSessions(sessions)
-            if let self { SettingsStore.saveStats(self.coordinator.stats) }
+            if let self {
+                SettingsStore.saveStats(self.coordinator.stats)
+                self.updateDriveKeeper()
+            }
         }
         if lidHelper == nil { nextOptions.lidClosed = false }
 
@@ -147,6 +156,19 @@ final class AppModel {
         updateMainSessionOptions()
     }
 
+    /// The running main session's end action, or the one the next session will get.
+    var currentThen: EndAction? {
+        coordinator.primary.map(\.options.then) ?? nextOptions.then
+    }
+
+    func setThen(_ action: EndAction?) {
+        nextOptions.then = action
+        guard let primary = coordinator.primary else { return }
+        var options = primary.options
+        options.then = action
+        coordinator.updateOptions(id: primary.id, options: options)
+    }
+
     private func updateMainSessionOptions() {
         guard let primary = coordinator.primary else { return }
         coordinator.updateOptions(id: primary.id, options: nextOptions)
@@ -183,6 +205,7 @@ final class AppModel {
         SettingsStore.saveStats(coordinator.stats)
         if !keepSavedSessionsOnQuit { SettingsStore.saveSessions([]) }
         controlServer?.stop()
+        updateDriveKeeper(stopping: true)
         await coordinator.shutdown()
     }
 
@@ -236,6 +259,9 @@ final class AppModel {
     /// Everything the CLI can ask for. Session requests go to the coordinator; the rest is app-level.
     func handleControl(_ request: ControlRequest) -> ControlResponse {
         var response: ControlResponse
+        if !EndActionRunner.isAvailable, request.sessionRequest?.options.then != nil {
+            return .failure("Actions after a session ends aren't available in the \(Self.edition) edition.")
+        }
         switch request {
         case .getSettings:
             response = ControlResponse()
@@ -302,7 +328,14 @@ final class AppModel {
         try? process.run()
     }
 
+    private func updateDriveKeeper(stopping: Bool = false) {
+        #if !APP_STORE
+        driveKeeper.update(active: !stopping && settings.keepDrivesAwake && !coordinator.sessions.isEmpty)
+        #endif
+    }
+
     private func applySettings(previous: AppSettings) {
+        if settings.keepDrivesAwake != previous.keepDrivesAwake { updateDriveKeeper() }
         if settings.safety != previous.safety { coordinator.safetySettings = settings.safety }
         if settings.triggers != previous.triggers { coordinator.triggerRules = settings.triggers }
         if settings.lockBehavior != previous.lockBehavior {

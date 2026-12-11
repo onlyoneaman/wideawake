@@ -85,6 +85,13 @@ struct GeneralSettings: View {
                     PresetEditor(presets: setting(model, \.presets))
                 }
             }
+            #if !APP_STORE
+            Section("Drives") {
+                Toggle("Keep external drives awake during sessions", isOn: setting(model, \.keepDrivesAwake))
+                Text("Writes a tiny hidden file to each external and network drive once a minute, so they don't spin down or disconnect. The file is removed when the session ends.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            #endif
             Section("When the screen locks") {
                 Picker("While locked", selection: setting(model, \.lockBehavior)) {
                     ForEach(LockBehavior.allCases) { Text($0.title).tag($0) }

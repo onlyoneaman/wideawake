@@ -37,6 +37,11 @@ struct DiagnosticsView: View {
                 }
             }
             Text(Self.lidNote).font(.caption).foregroundStyle(.secondary)
+            #if !APP_STORE
+            ForEach(report.conflicts, id: \.self) { app in
+                Label(SleepConflicts.warning(for: app), systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+            }
+            #endif
         }
         .padding(20)
         .frame(minWidth: 620, minHeight: 360)

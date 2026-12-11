@@ -39,6 +39,8 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Wide Awake asks System Events to shut down the Mac when a session you set to end with Shut Down finishes.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License. Aman (amankumar.ai)</string>
 </dict>

@@ -39,7 +39,14 @@ struct SessionFlags: ParsableArguments {
     @Option(name: .long, help: "A label shown in the menu and in `pmset -g assertions`.")
     var label: String?
 
-    var options: SessionOptions { SessionOptions(keepDisplayOn: display, lidClosed: lid) }
+    @Option(name: .long, help: "When the session ends by itself and nothing else keeps the Mac awake: sleep, lock or shutdown.",
+            transform: { text in
+                guard let action = EndAction(rawValue: text.lowercased()) else { throw ValidationError("Use sleep, lock or shutdown.") }
+                return action
+            })
+    var then: EndAction?
+
+    var options: SessionOptions { SessionOptions(keepDisplayOn: display, lidClosed: lid, then: then) }
 }
 
 func reportingErrors(_ body: () throws -> Void) throws {

@@ -17,6 +17,8 @@ public struct SleepReport: Codable, Sendable {
     public var blockers: [SleepBlocker]
     /// `pmset disablesleep` is on: the Mac will not sleep at all, even with the lid closed.
     public var sleepDisabled: Bool
+    /// Running apps that can switch sleep back on, from `SleepConflicts`.
+    public var conflicts: [String]
 
     public var systemCanIdleSleep: Bool { !sleepDisabled && !blockers.contains { $0.blocksSystem } }
 }
@@ -27,7 +29,7 @@ public enum SleepDiagnostics {
     static let displayTypes: Set<String> = ["PreventUserIdleDisplaySleep", "NoDisplaySleepAssertion"]
 
     public static func report(excludingPID: Int32? = nil) -> SleepReport {
-        SleepReport(blockers: blockers(excludingPID: excludingPID), sleepDisabled: isSleepDisabled())
+        SleepReport(blockers: blockers(excludingPID: excludingPID), sleepDisabled: isSleepDisabled(), conflicts: SleepConflicts.running())
     }
 
     public static func blockers(excludingPID: Int32? = nil) -> [SleepBlocker] {

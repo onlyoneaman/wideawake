@@ -94,8 +94,13 @@ struct SessionRow: View {
 struct NoticeView: View {
     let model: AppModel
 
+    /// Apps that can undo lid-closed mode, checked only while it's asked for.
+    static func conflicts(_ model: AppModel) -> [String] {
+        model.coordinator.policy.lidClosed ? SleepConflicts.running() : []
+    }
+
     static func hasContent(_ model: AppModel) -> Bool {
-        if model.coordinator.lastError != nil { return true }
+        if model.coordinator.lastError != nil || !conflicts(model).isEmpty { return true }
         switch model.coordinator.lidState {
         case .paused: return true
         case .unavailable: return model.lidHelper?.availability == .ready
@@ -116,6 +121,9 @@ struct NoticeView: View {
             }
             if let error = coordinator.lastError {
                 notice(error, symbol: "exclamationmark.triangle")
+            }
+            ForEach(Self.conflicts(model), id: \.self) { app in
+                notice(SleepConflicts.warning(for: app), symbol: "exclamationmark.triangle")
             }
         }
     }

@@ -14,6 +14,7 @@ enum Output {
         if let remaining = session.remaining(at: now) { parts.append("\(RemainingFormatter.string(for: remaining)) left") }
         if session.options.keepDisplayOn { parts.append("screen on") }
         if session.options.lidClosed { parts.append("lid-closed mode") }
+        if let then = session.options.then { parts.append("then \(then.rawValue)") }
         parts.append("from \(session.request.source.rawValue)")
         return "\(session.id.uuidString.prefix(8).lowercased())  " + parts.joined(separator: " · ")
     }
@@ -55,7 +56,7 @@ enum Output {
     }
 
     static func whyText(_ report: SleepReport) -> String {
-        var lines: [String] = []
+        var lines = report.conflicts.map { SleepConflicts.warning(for: $0) + "\n" }
         if report.sleepDisabled {
             lines.append("Sleep is switched off system-wide (pmset disablesleep), so the Mac won't sleep even with the lid closed.")
             lines.append("If Wide Awake's lid-closed mode isn't on, something else did this. `sudo pmset -a disablesleep 0` undoes it.\n")
